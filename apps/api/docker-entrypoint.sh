@@ -29,6 +29,7 @@ if [ ! -d /repo/apps/api/.next ]; then
 fi
 
 export PORT="${PORT:-3003}"
-export HOSTNAME="${HOSTNAME:-0.0.0.0}"
-echo "[api] next start -H ${HOSTNAME} -p ${PORT}"
-exec /repo/node_modules/.bin/next start -H "$HOSTNAME" -p "$PORT"
+# Docker sets HOSTNAME to the container id. Never use that as the listen address.
+BIND_HOST="${API_BIND_HOST:-0.0.0.0}"
+echo "[api] next start -H ${BIND_HOST} -p ${PORT}"
+exec /repo/node_modules/.bin/next start -H "$BIND_HOST" -p "$PORT"
