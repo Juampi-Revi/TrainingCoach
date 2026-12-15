@@ -130,6 +130,13 @@ describe("Rate Limiting", () => {
       expect(getRateLimitConfig("/api/v1/auth/forgot-password", "POST")).toEqual(RateLimits.PASSWORD_RESET);
     });
 
+    it("does not treat session keep-alive as login brute-force", () => {
+      expect(getRateLimitConfig("/api/v1/auth/me", "GET")).toEqual(RateLimits.GET);
+      expect(getRateLimitConfig("/api/v1/auth/me", "PATCH")).toEqual(RateLimits.POST);
+      expect(getRateLimitConfig("/api/v1/auth/refresh", "POST")).toEqual(RateLimits.REFRESH);
+      expect(getRateLimitConfig("/api/v1/auth/logout", "POST")).toEqual(RateLimits.POST);
+    });
+
     it("should return method-based limits for other endpoints", () => {
       expect(getRateLimitConfig("/api/v1/client/sessions", "GET")).toEqual(RateLimits.GET);
       expect(getRateLimitConfig("/api/v1/client/sessions", "POST")).toEqual(RateLimits.POST);
@@ -139,6 +146,10 @@ describe("Rate Limiting", () => {
 
     it("should return sync limits for sync endpoints", () => {
       expect(getRateLimitConfig("/api/v1/client/sync/garmin", "POST")).toEqual(RateLimits.SYNC);
+    });
+
+    it("should return default limits for Garmin webhooks", () => {
+      expect(getRateLimitConfig("/api/v1/webhooks/garmin/dailies", "POST")).toEqual(RateLimits.DEFAULT);
     });
 
     it("should return upload limits for upload endpoints", () => {
@@ -159,6 +170,14 @@ describe("Rate Limiting", () => {
       
       const key = generateRateLimitKey(req, "/api/v1/auth/login");
       expect(key).toBe("ip:192.168.1.1");
+    });
+
+    it("keeps /auth/me on its own bucket", () => {
+      const req = new Request("http://localhost/api/v1/auth/me", {
+        method: "GET",
+        headers: { "X-Forwarded-For": "192.168.1.1" },
+      });
+      expect(generateRateLimitKey(req, "/api/v1/auth/me")).toBe("get:/api/v1/auth/me:192.168.1.1");
     });
 
     it("should generate key with method, path, and IP for other endpoints", () => {

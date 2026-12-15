@@ -4,11 +4,8 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui";
 import type { WorkoutBlockSummary, SessionExercise } from "@regen/types";
 import { blockTypeLabel } from "@/lib/constants";
-import { TabataRunner } from "./_runners/tabata-runner";
-import { EmomRunner } from "./_runners/emom-runner";
 import { AmrapRunner } from "./_runners/amrap-runner";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { IntervalClock } from "./_components/interval-clock";
 
 interface BlockRunnerProps {
   block: WorkoutBlockSummary;
@@ -17,9 +14,9 @@ interface BlockRunnerProps {
   api: { put: (url: string, body: Record<string, unknown>) => Promise<unknown> };
   onClose: () => void;
   onSaved: () => void;
+  canFinishSession?: boolean;
+  onFinishSession?: () => void;
 }
-
-// ─── Shared button style helper ───────────────────────────────────────────────
 
 export function primaryButtonStyle(bg: string, color: string): React.CSSProperties {
   return {
@@ -39,8 +36,6 @@ export function primaryButtonStyle(bg: string, color: string): React.CSSProperti
     letterSpacing: "-.01em",
   };
 }
-
-// ─── Shared Overlay Shell ─────────────────────────────────────────────────────
 
 function Overlay({ children }: { children: React.ReactNode }) {
   return (
@@ -101,15 +96,7 @@ export function OverlayHeader({
         <Icon name="x" size={14} />
       </button>
       <div style={{ flex: 1 }}>
-        <div
-          className="ta-mono"
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            color: "var(--lime)",
-            letterSpacing: ".08em",
-          }}
-        >
+        <div className="ta-mono" style={{ fontSize: 11, fontWeight: 700, color: "var(--lime)", letterSpacing: ".08em" }}>
           {blockTypeLabel(block.type, block.intervalType)}
           {block.label ? ` · ${block.label}` : ""}
         </div>
@@ -131,7 +118,6 @@ export function DoneScreen({ onClose }: { onClose: () => void }) {
     return () => clearTimeout(t);
   }, [onClose]);
 
-  // Countdown timer
   useEffect(() => {
     if (secondsLeft <= 0) return;
     const t = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
@@ -139,37 +125,9 @@ export function DoneScreen({ onClose }: { onClose: () => void }) {
   }, [secondsLeft]);
 
   return (
-    <div
-      style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 20,
-        padding: 24,
-      }}
-    >
-      <div
-        style={{
-          width: 72,
-          height: 72,
-          borderRadius: "50%",
-          background: "rgba(215,255,58,.12)",
-          border: "2px solid var(--lime)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Icon name="check" size={36} color="var(--lime)" />
-      </div>
-      <div style={{ fontSize: 22, fontWeight: 700 }}>¡Bloque completado!</div>
-      <div style={{ color: "var(--text-mute)", fontSize: 13 }}>
-        Cerrando en {secondsLeft} segundos…
-      </div>
-      
-      {/* Botón para cerrar manualmente */}
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 24 }}>
+      <div style={{ fontSize: 22, fontWeight: 700 }}>Bloque completado</div>
+      <div style={{ color: "var(--text-mute)", fontSize: 13 }}>Cerrando en {secondsLeft} segundos…</div>
       <button
         onClick={onClose}
         style={{
@@ -182,13 +140,6 @@ export function DoneScreen({ onClose }: { onClose: () => void }) {
           fontWeight: 700,
           color: "var(--text-on-accent)",
           cursor: "pointer",
-          transition: "all 0.2s ease",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = "#e0ff3a";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "var(--lime)";
         }}
       >
         Continuar
@@ -197,32 +148,20 @@ export function DoneScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-// ─── Root BlockRunner ─────────────────────────────────────────────────────────
-
 export function BlockRunner(props: BlockRunnerProps) {
   const { block } = props;
 
-  const sharedProps = {
-    OverlayHeader,
-    DoneScreen,
-    primaryButtonStyle,
-  };
+  if (block.type === "intervals" && block.intervalType !== "amrap") {
+    return <IntervalClock {...props} />;
+  }
 
-  // For interval blocks, delegate to specific runners based on intervalType
-  if (block.type === "intervals") {
-    const intervalType = block.intervalType;
+  if (block.type === "intervals" && block.intervalType === "amrap") {
     return (
       <Overlay>
-        {(intervalType === "tabata" || intervalType === "hiit") && (
-          <TabataRunner {...props} {...sharedProps} />
-        )}
-        {intervalType === "emom" && <EmomRunner {...props} {...sharedProps} />}
-        {intervalType === "amrap" && <AmrapRunner {...props} {...sharedProps} />}
+        <AmrapRunner {...props} OverlayHeader={OverlayHeader} DoneScreen={DoneScreen} primaryButtonStyle={primaryButtonStyle} />
       </Overlay>
     );
   }
 
-  // Other block types (strength, warmup, cardio, cooldown) are handled differently
-  // They don't use the interval runners
   return null;
 }

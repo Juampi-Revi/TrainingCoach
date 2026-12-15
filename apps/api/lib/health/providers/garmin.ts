@@ -1,241 +1,115 @@
-import { HealthProvider, NormalizedDailyMetrics, ProviderTokens, UserProfile } from "../types";
-import { GarminConnect } from "garmin-connect";
+import {
+  HealthProvider,
+  NormalizedDailyMetrics,
+  OauthExchangeOptions,
+  ProviderTokens,
+  UserProfile,
+} from "../types";
+import { pkceChallenge } from "../pkce";
 
-interface GarminOauth1 {
-  oauth_token: string;
-  oauth_token_secret: string;
-}
-
-interface GarminOauth2 {
-  access_token: string;
-  token_type: string;
-  refresh_token: string;
-  expires_in: number;
-  scope: string;
-  jti: string;
-  expires_at: number;
-  refresh_token_expires_in: number;
-  expires_date: string;
-  refresh_token_expires_at: number;
-  last_update_date: string;
-}
+const AUTH_URL = "https://connect.garmin.com/oauth2Confirm";
+const TOKEN_URL = "https://connectapi.garmin.com/di-oauth2-service/oauth/token";
+const USER_ID_URLS = [
+  "https://apis.garmin.com/wellness-api/rest/user/id",
+  "https://connectapi.garmin.com/user/id",
+];
 
 export class GarminProvider implements HealthProvider {
   readonly name = "Garmin Connect";
 
-  getAuthUrl(state: string, redirectUri: string): string {
-    return "/cuenta/wearable?connect=garmin&state=" + state;
+  private get clientId(): string {
+    return process.env.GARMIN_CLIENT_ID?.trim() || "";
   }
 
-  async exchangeCode(code: string, redirectUri: string): Promise<ProviderTokens> {
-    const { email, password } = JSON.parse(Buffer.from(code, "base64").toString());
-    
-    const client = new GarminConnect({
-      username: email,
-      password: password,
-    });
+  private get clientSecret(): string {
+    return process.env.GARMIN_CLIENT_SECRET?.trim() || "";
+  }
 
-    await client.login();
-    
-    const tokens = client.exportToken();
-    return {
-      accessToken: Buffer.from(JSON.stringify({
-        oauth: tokens,
-        email,
-      })).toString("base64"),
-      refreshToken: undefined,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-    };
+  configured(): boolean {
+    return Boolean(this.clientId && this.clientSecret);
+  }
+
+  getAuthUrl(state: string, redirectUri: string, options?: OauthExchangeOptions): string {
+    if (!options?.codeVerifier) {
+      throw new Error("Garmin PKCE requiere code_verifier");
+    }
+    const params = new URLSearchParams({
+      response_type: "code",
+      client_id: this.clientId,
+      code_challenge: pkceChallenge(options.codeVerifier),
+      code_challenge_method: "S256",
+      redirect_uri: redirectUri,
+      state,
+    });
+    return `${AUTH_URL}?${params.toString()}`;
+  }
+
+  async exchangeCode(code: string, redirectUri: string, options?: OauthExchangeOptions): Promise<ProviderTokens> {
+    if (!options?.codeVerifier) {
+      throw new Error("Garmin PKCE requiere code_verifier");
+    }
+    return this.requestToken({
+      grant_type: "authorization_code",
+      code,
+      code_verifier: options.codeVerifier,
+      redirect_uri: redirectUri,
+    });
   }
 
   async refreshToken(tokens: ProviderTokens): Promise<ProviderTokens> {
-    try {
-      const data = JSON.parse(Buffer.from(tokens.accessToken, "base64").toString());
-      const oauth: { oauth1: GarminOauth1; oauth2: GarminOauth2 } = data.oauth;
-      
-      const client = new GarminConnect({
-        username: data.email,
-        password: process.env.GARMIN_PASSWORD_FALLBACK || "",
-      });
-      
-      client.loadToken(oauth.oauth1, oauth.oauth2);
-      
-      const newTokens = client.exportToken();
-      return {
-        accessToken: Buffer.from(JSON.stringify({ oauth: newTokens, email: data.email })).toString("base64"),
-        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      };
-    } catch {
-      return tokens;
-    }
+    if (!tokens.refreshToken) return tokens;
+    return this.requestToken({
+      grant_type: "refresh_token",
+      refresh_token: tokens.refreshToken,
+    });
   }
 
-  async fetchDailyMetrics(
-    tokens: ProviderTokens,
-    startDate: Date,
-    endDate: Date
-  ): Promise<NormalizedDailyMetrics[]> {
-    try {
-      const data = JSON.parse(Buffer.from(tokens.accessToken, "base64").toString());
-      const client = await this.getClient(data);
-      if (!client) return [];
-
-      const metrics: NormalizedDailyMetrics[] = [];
-      const current = new Date(startDate);
-      const end = new Date(endDate);
-
-      while (current <= end) {
-        const date = new Date(current);
-        const dateStr = date.toISOString().split("T")[0];
-
-        try {
-          const dayMetrics = await this.fetchDayMetrics(client, date);
-          if (dayMetrics) metrics.push(dayMetrics);
-        } catch {
-          // Skip day if fetch fails
-        }
-
-        current.setDate(current.getDate() + 1);
-      }
-
-      return metrics;
-    } catch {
-      return [];
-    }
-  }
-
-  private async fetchDayMetrics(
-    client: any,
-    date: Date
-  ): Promise<NormalizedDailyMetrics | null> {
-    try {
-      const dateStr = date.toISOString().split("T")[0];
-      const metrics: NormalizedDailyMetrics = { date };
-
-      // Steps
-      try {
-        const steps = await client.getSteps(date);
-        if (typeof steps === "number") metrics.steps = steps;
-      } catch {}
-
-      // Heart rate
-      try {
-        const hr = await client.getHeartRate(date);
-        if (hr) {
-          if (typeof hr.restingHeartRate === "number") {
-            metrics.restingHeartRate = hr.restingHeartRate;
-          }
-          // No average in Garmin daily data, use min as proxy for resting
-          if (typeof hr.minHeartRate === "number") {
-            metrics.avgHeartRate = hr.minHeartRate;
-          }
-          if (typeof hr.maxHeartRate === "number") {
-            metrics.maxHeartRate = hr.maxHeartRate;
-          }
-        }
-      } catch {}
-
-      // Sleep
-      try {
-        const sleep = await client.getSleepData(dateStr);
-        if (sleep && sleep.dailySleepDTO) {
-          const dto = sleep.dailySleepDTO;
-          if (typeof dto.sleepTimeSeconds === "number") {
-            metrics.sleepMinutes = Math.round(dto.sleepTimeSeconds / 60);
-          }
-          if (typeof dto.deepSleepSeconds === "number") {
-            metrics.deepSleepMinutes = Math.round(dto.deepSleepSeconds / 60);
-          }
-          if (typeof dto.lightSleepSeconds === "number") {
-            metrics.lightSleepMinutes = Math.round(dto.lightSleepSeconds / 60);
-          }
-          if (typeof dto.remSleepSeconds === "number") {
-            metrics.remSleepMinutes = Math.round(dto.remSleepSeconds / 60);
-          }
-        }
-      } catch {}
-
-      // Weight
-      try {
-        const weight = await client.getDailyWeightData(date);
-        if (weight && weight.dateWeightList && weight.dateWeightList.length > 0) {
-          metrics.calories = weight.dateWeightList[0].weight;
-        }
-      } catch {}
-
-      // Activities
-      try {
-        const activities = await client.getActivities(0, 10);
-        if (Array.isArray(activities)) {
-          for (const activity of activities) {
-            const activityDate = new Date(activity.startTimeISO || activity.startTimeGMT);
-            const activityDateStr = activityDate.toISOString().split("T")[0];
-            
-            if (activityDateStr === dateStr) {
-              if (!metrics.activities) metrics.activities = [];
-              metrics.activities.push({
-                type: this.mapActivityType(activity.activityType?.typeKey || "workout"),
-                minutes: Math.round((activity.duration || 0) / 60),
-                calories: activity.calories || undefined,
-                distanceMeters: activity.distance || 0,
-              });
-            }
-          }
-        }
-      } catch {}
-
-      return metrics;
-    } catch {
-      return null;
-    }
+  async fetchDailyMetrics(): Promise<NormalizedDailyMetrics[]> {
+    // Garmin Starter is push-only. Data arrives via /api/v1/webhooks/garmin/*.
+    return [];
   }
 
   async getUserProfile(tokens: ProviderTokens): Promise<UserProfile> {
-    try {
-      const data = JSON.parse(Buffer.from(tokens.accessToken, "base64").toString());
-      const client = await this.getClient(data);
-      if (!client) return { id: "garmin" };
-      
-      const profile = await client.getUserProfile();
-      return {
-        id: String(profile?.id || profile?.garminUserId || "garmin"),
-        name: profile?.displayName || profile?.fullName,
-      };
-    } catch {
-      return { id: "garmin" };
-    }
-  }
-
-  private async getClient(data: any): Promise<any | null> {
-    try {
-      const oauth: { oauth1: GarminOauth1; oauth2: GarminOauth2 } = data.oauth;
-      const client = new GarminConnect({
-        username: data.email,
-        password: process.env.GARMIN_PASSWORD_FALLBACK || "",
+    for (const url of USER_ID_URLS) {
+      const response = await fetch(url, {
+        headers: { Authorization: `Bearer ${tokens.accessToken}` },
       });
-      
-      if (oauth) {
-        client.loadToken(oauth.oauth1, oauth.oauth2);
-      }
-      
-      return client;
-    } catch {
-      return null;
+      if (!response.ok) continue;
+      const data = (await response.json()) as { userId?: string; id?: string };
+      const id = data.userId || data.id;
+      if (id) return { id: String(id) };
     }
+    throw new Error("No se pudo leer el userId de Garmin");
   }
 
-  private mapActivityType(garminType: string): string {
-    const typeMap: Record<string, string> = {
-      running: "run",
-      cycling: "cycle",
-      swimming: "swim",
-      walking: "walk",
-      hiking: "walk",
-      strength_training: "workout",
-      cardio: "workout",
-      yoga: "workout",
-      hiit: "workout",
+  private async requestToken(body: Record<string, string>): Promise<ProviderTokens> {
+    const response = await fetch(TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: this.clientId,
+        client_secret: this.clientSecret,
+        ...body,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Garmin token failed: ${response.status} ${response.statusText}`);
+    }
+
+    const data = (await response.json()) as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
     };
-    return typeMap[garminType] || "workout";
+    if (!data.access_token) {
+      throw new Error("Garmin no devolvió access_token");
+    }
+
+    return {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresAt: new Date(Date.now() + Math.max((data.expires_in ?? 86400) - 600, 60) * 1000),
+    };
   }
 }

@@ -28,6 +28,16 @@ describe("health oauth state", () => {
     });
   });
 
+  it("round-trips a Garmin PKCE verifier inside the signed state", () => {
+    const state = createHealthOauthState("user-123", "garmin", { codeVerifier: "verifier-from-pkce" });
+
+    expect(verifyHealthOauthState(state, "garmin")).toEqual({
+      userId: "user-123",
+      provider: "garmin",
+      codeVerifier: "verifier-from-pkce",
+    });
+  });
+
   it("rejects a state for a different provider", () => {
     const state = createHealthOauthState("user-123", "google_health");
 

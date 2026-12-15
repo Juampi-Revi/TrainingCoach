@@ -58,6 +58,8 @@ export function groupLabel(size: number): string {
   return "Circuito";
 }
 
+export const DAY_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"] as const;
+
 // ─── Block type helpers ─────────────────────────────────────────────────────────
 
 export const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
@@ -92,12 +94,12 @@ export function blockSummary(b: WorkoutBlockSummary): string {
       const w = b.workSeconds ?? 20;
       const r = b.restSeconds ?? 10;
       const rounds = b.rounds ?? 8;
-      const totalMin = Math.round((w + r) * rounds / 60);
-      return `${w}/${r}s · ${rounds} rnd · ${totalMin}min`;
+      return `${w}/${r} · ${rounds} rondas`;
     }
     if (b.intervalType === "emom") {
       const rounds = b.rounds ?? 0;
-      if (rounds > 0) return `${rounds} min (1min/rnd)`;
+      if (b.workSeconds && b.restSeconds) return `${b.workSeconds}/${b.restSeconds} · ${rounds} rondas`;
+      if (rounds > 0) return `${rounds} rondas`;
       return "—";
     }
     if (b.intervalType === "amrap") {

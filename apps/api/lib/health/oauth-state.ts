@@ -7,6 +7,7 @@ interface HealthOauthStatePayload {
   userId: string;
   provider: HealthProviderId;
   expiresAt: number;
+  codeVerifier?: string;
 }
 
 function getOauthStateSecret(): string {
@@ -33,11 +34,16 @@ function signPayload(payload: string): string {
   return crypto.createHmac("sha256", getOauthStateSecret()).update(payload).digest("base64url");
 }
 
-export function createHealthOauthState(userId: string, provider: HealthProviderId): string {
+export function createHealthOauthState(
+  userId: string,
+  provider: HealthProviderId,
+  extra?: { codeVerifier?: string },
+): string {
   const payload = JSON.stringify({
     userId,
     provider,
     expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
+    ...(extra?.codeVerifier ? { codeVerifier: extra.codeVerifier } : {}),
   } satisfies HealthOauthStatePayload);
   const encodedPayload = toBase64Url(payload);
   const signature = signPayload(encodedPayload);
@@ -47,7 +53,7 @@ export function createHealthOauthState(userId: string, provider: HealthProviderI
 export function verifyHealthOauthState(
   state: string | null | undefined,
   expectedProvider: HealthProviderId,
-): { userId: string; provider: HealthProviderId } | null {
+): { userId: string; provider: HealthProviderId; codeVerifier?: string } | null {
   if (!state) return null;
 
   const [encodedPayload, signature] = state.split(".");
@@ -65,5 +71,9 @@ export function verifyHealthOauthState(
   if (payload.provider !== expectedProvider) return null;
   if (payload.expiresAt <= Date.now()) return null;
 
-  return { userId: payload.userId, provider: payload.provider };
+  return {
+    userId: payload.userId,
+    provider: payload.provider,
+    ...(payload.codeVerifier ? { codeVerifier: payload.codeVerifier } : {}),
+  };
 }

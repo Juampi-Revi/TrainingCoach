@@ -62,7 +62,7 @@ export default function SessionInProgressPage() {
     openLogger,
     saveSheet, deleteSet,
     continueWorkout,
-  } = useSetLogger({ sessionId, currentExIdx, session, enqueue, load, setCurrentExIdx });
+  } = useSetLogger({ sessionId, currentExIdx, session, enqueue, load, setCurrentExIdx, onAllWorkLogged: () => { void completeSession(); } });
 
   // Block execution management
   const {
@@ -384,6 +384,7 @@ export default function SessionInProgressPage() {
         showEarlyFinish={showEarlyFinish}
         setShowEarlyFinish={setShowEarlyFinish}
         onEarlyFinishConfirm={() => { void completeSession(); }}
+        onFinishSession={() => { void completeSession(); }}
         preSelectExIdx={preSelectExIdx}
         setPreSelectExIdx={setPreSelectExIdx}
         confirmGoToEx={confirmGoToEx}

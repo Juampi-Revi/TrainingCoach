@@ -6,7 +6,6 @@ import { ok, err, withValidatedHandler, ValidationError } from "@/lib/api-respon
 import { rateLimit } from "@/lib/rate-limit";
 import { loginRequestSchema } from "@/lib/schemas";
 import { createRefreshToken } from "@/lib/auth/refresh-token.service";
-import { resolveAssistantBeta } from "@/lib/assistant/beta";
 import { z } from "zod";
 
 const twoFactorLoginSchema = z.object({
@@ -52,7 +51,7 @@ export async function POST(req: NextRequest) {
         token: accessToken,
         refreshToken: refreshTokenResult.token,
         refreshTokenExpiresAt: refreshTokenResult.expiresAt.toISOString(),
-        user: { id: user.id, email: user.email, name: user.displayName ?? user.email, role: user.role, billingStatus: user.billingStatus, emailVerified: user.emailVerified, assistantBeta: await resolveAssistantBeta(user) },
+        user: { id: user.id, email: user.email, name: user.displayName ?? user.email, role: user.role, billingStatus: user.billingStatus, emailVerified: user.emailVerified, assistantBeta: user.assistantBeta },
       });
     }
 
@@ -116,7 +115,7 @@ export async function POST(req: NextRequest) {
         role: user.role,
         billingStatus: user.billingStatus,
         emailVerified: user.emailVerified,
-        assistantBeta: await resolveAssistantBeta(user),
+        assistantBeta: user.assistantBeta,
       },
     });
   });

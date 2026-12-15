@@ -5,9 +5,10 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { Button, Icon, StateBlock } from "@/components/ui";
 import type { ClientWeekResponse, WorkoutTemplateDetail } from "@regen/types";
-import { ApiError } from "@/lib/api";
 import { WorkoutBlockPreviewCard } from "@/components/features/training/workout-block-preview-card";
 import { estimateWorkoutDurationSeconds, formatBlockDurationShort } from "@/lib/training-blocks";
+import { useStartSession } from "../_hooks/use-start-session";
+import { OpenSessionModal } from "../_components/open-session-modal";
 
 export default function WorkoutDetailPage() {
   const { api } = useAuth();
@@ -17,15 +18,15 @@ export default function WorkoutDetailPage() {
   const pwwId = searchParams.get("pwwId");
   const [data, setData] = useState<WorkoutTemplateDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [progressionNote, setProgressionNote] = useState<string | null>(null);
+  const { start, starting, conflict, resolveConflict, dismissConflict } = useStartSession();
 
   useEffect(() => {
     api
       .get<WorkoutTemplateDetail>(`/client/workouts/${workoutTemplateId}`)
       .then(setData)
-      .catch((e: Error) => setError(e.message))
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : "Error desconocido"))
       .finally(() => setLoading(false));
   }, [api, workoutTemplateId]);
 
@@ -42,19 +43,7 @@ export default function WorkoutDetailPage() {
 
   async function startSession() {
     if (!data) return;
-    setStarting(true);
-    try {
-      const res = await api.post<{ id: string }>("/client/sessions", { workoutTemplateId: data.id, planWeekWorkoutId: pwwId });
-      router.push(`/sesion/${res.id}`);
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
-        router.replace("/semana");
-        return;
-      }
-      const msg = e instanceof ApiError ? e.message : "Error al iniciar sesión";
-      setError(msg);
-      setStarting(false);
-    }
+    await start(data.id, pwwId);
   }
 
   if (loading) {
@@ -191,10 +180,19 @@ export default function WorkoutDetailPage() {
         {error && (
           <div style={{ fontSize: 12, color: "var(--danger)", textAlign: "center", marginBottom: 8 }}>{error}</div>
         )}
-        <Button size="xl" block icon="play" style={{ fontSize: 17 }} disabled={starting} onClick={startSession}>
+        <Button size="xl" block icon="play" style={{ fontSize: 17 }} disabled={starting} onClick={() => void startSession()}>
           {starting ? "Iniciando…" : "Empezar entrenamiento"}
         </Button>
       </div>
+      {conflict && (
+        <OpenSessionModal
+          conflict={conflict}
+          starting={starting}
+          onClose={() => resolveConflict("close")}
+          onDiscard={() => resolveConflict("discard")}
+          onCancel={dismissConflict}
+        />
+      )}
     </div>
   );
 }

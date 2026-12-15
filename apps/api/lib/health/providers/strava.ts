@@ -7,11 +7,15 @@ export class StravaProvider implements HealthProvider {
   readonly name = "Strava";
 
   private get clientId(): string {
-    return process.env.STRAVA_CLIENT_ID || "";
+    return process.env.STRAVA_CLIENT_ID?.trim() || "";
   }
 
   private get clientSecret(): string {
-    return process.env.STRAVA_CLIENT_SECRET || "";
+    return process.env.STRAVA_CLIENT_SECRET?.trim() || "";
+  }
+
+  configured(): boolean {
+    return Boolean(this.clientId && this.clientSecret);
   }
 
   getAuthUrl(state: string, redirectUri: string): string {

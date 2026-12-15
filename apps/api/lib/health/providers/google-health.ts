@@ -7,11 +7,15 @@ export class GoogleHealthProvider implements HealthProvider {
   readonly name = "Google Health (Fitbit)";
 
   private get clientId(): string {
-    return process.env.GOOGLE_HEALTH_CLIENT_ID || "";
+    return process.env.GOOGLE_HEALTH_CLIENT_ID?.trim() || process.env.GOOGLE_CLIENT_ID?.trim() || "";
   }
 
   private get clientSecret(): string {
-    return process.env.GOOGLE_HEALTH_CLIENT_SECRET || "";
+    return process.env.GOOGLE_HEALTH_CLIENT_SECRET?.trim() || process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
+  }
+
+  configured(): boolean {
+    return Boolean(this.clientId && this.clientSecret);
   }
 
   getAuthUrl(state: string, redirectUri: string): string {

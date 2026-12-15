@@ -12,6 +12,8 @@ interface BlockRunnerOverlayProps {
   api: { put: (url: string, body: Record<string, unknown>) => Promise<unknown> };
   onClose: () => void;
   onSaved: () => void;
+  canFinishSession?: boolean;
+  onFinishSession?: () => void;
 }
 
 export function BlockRunnerOverlay({
@@ -23,6 +25,8 @@ export function BlockRunnerOverlay({
   api,
   onClose,
   onSaved,
+  canFinishSession,
+  onFinishSession,
 }: BlockRunnerOverlayProps) {
   if (!blockRunnerOpen) return null;
 
@@ -40,6 +44,8 @@ export function BlockRunnerOverlay({
       api={api}
       onClose={onClose}
       onSaved={onSaved}
+      canFinishSession={canFinishSession}
+      onFinishSession={onFinishSession}
     />
   );
 }

@@ -1,3 +1,7 @@
+import { sendMail } from "@/lib/email-send";
+
+export { getAppUrl, isEmailConfigured, sendMail } from "@/lib/email-send";
+
 type SendResetParams = {
   to: string;
   name: string;
@@ -5,11 +9,7 @@ type SendResetParams = {
 };
 
 export async function sendResetEmail({ to, name, resetUrl }: SendResetParams) {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-  if (!apiKey || !from) return { sent: false, configured: false };
-
-  const subject = "Resetear contraseña — Training Challenge";
+  const subject = "Resetear contraseña — YourCoach";
   const text = `Hola ${name},\n\nHacé clic en el siguiente link para resetear tu contraseña (válido por 1 hora):\n\n${resetUrl}\n\nSi no pediste este email, ignoralo.`;
   const html = `
     <div style="font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;">
@@ -19,12 +19,7 @@ export async function sendResetEmail({ to, name, resetUrl }: SendResetParams) {
       <p style="color:#888;font-size:12px;">Si no pediste este email, ignoralo.</p>
     </div>`;
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to, subject, text, html }),
-  });
-  return { sent: res.ok, configured: true };
+  return sendMail({ to, subject, text, html });
 }
 
 type SendVerifyParams = {
@@ -34,11 +29,7 @@ type SendVerifyParams = {
 };
 
 export async function sendVerifyEmail({ to, name, verifyUrl }: SendVerifyParams) {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-  if (!apiKey || !from) return { sent: false };
-
-  const subject = "Verificá tu email — Training Challenge";
+  const subject = "Verificá tu email — YourCoach";
   const text = `Hola ${name},\n\nVerificá tu email haciendo clic en este link (válido por 24 horas):\n\n${verifyUrl}\n\nSi no creaste esta cuenta, ignoralo.`;
   const html = `
     <div style="font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;">
@@ -48,46 +39,23 @@ export async function sendVerifyEmail({ to, name, verifyUrl }: SendVerifyParams)
       <p style="color:#888;font-size:12px;">Si no creaste esta cuenta, ignoralo.</p>
     </div>`;
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to, subject, text, html }),
-  });
-  return { sent: res.ok };
+  return sendMail({ to, subject, text, html });
 }
 
 type SendInviteParams = {
   to: string;
   coachName: string;
-  appUrl: string;
-  tempPassword: string | null;
+  inviteUrl: string;
+  tempPassword?: string | null;
 };
 
-export function getAppUrl() {
-  const nextAuthUrl = process.env.NEXTAUTH_URL?.trim();
-  if (nextAuthUrl) return nextAuthUrl.replace(/\/+$/, "");
-
-  const vercelUrl = process.env.VERCEL_URL?.trim();
-  if (vercelUrl) return `https://${vercelUrl}`.replace(/\/+$/, "");
-
-  const port = process.env.PORT?.trim();
-  if (port) return `http://localhost:${port}`.replace(/\/+$/, "");
-
-  return "http://localhost:3003";
-}
-
-export async function sendInviteEmail({ to, coachName, appUrl, tempPassword }: SendInviteParams) {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-  if (!apiKey || !from) return { sent: false };
-
-  const loginUrl = `${appUrl.replace(/\/+$/, "")}/login`;
-  const subject = "Invitación a Training Challenge";
+export async function sendInviteEmail({ to, coachName, inviteUrl, tempPassword }: SendInviteParams) {
+  const subject = `${coachName} te invitó a YourCoach`;
 
   const lines = [
-    `Te invitó ${coachName} a usar Training Challenge.`,
+    `Te invitó ${coachName} a usar YourCoach.`,
     "",
-    `Ingresá en: ${loginUrl}`,
+    `Creá tu cuenta acá: ${inviteUrl}`,
     tempPassword ? `Contraseña temporal: ${tempPassword}` : null,
     tempPassword ? "Después, cambiá tu contraseña en: Cuenta" : null,
   ].filter(Boolean) as string[];
@@ -95,29 +63,14 @@ export async function sendInviteEmail({ to, coachName, appUrl, tempPassword }: S
   const text = lines.join("\n");
   const html = `
     <div style="font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;">
-      <p>Te invitó <strong>${escapeHtml(coachName)}</strong> a usar Training Challenge.</p>
-      <p>Ingresá en: <a href="${loginUrl}">${loginUrl}</a></p>
+      <p>Te invitó <strong>${escapeHtml(coachName)}</strong> a usar YourCoach.</p>
+      <p><a href="${inviteUrl}" style="background:#D7FF3A;color:#0B0B0C;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:700;">Crear cuenta</a></p>
       ${tempPassword ? `<p>Contraseña temporal: <strong style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">${escapeHtml(tempPassword)}</strong></p>` : ""}
       ${tempPassword ? `<p>Después, cambiá tu contraseña en <strong>Cuenta</strong>.</p>` : ""}
     </div>
   `;
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to,
-      subject,
-      text,
-      html,
-    }),
-  });
-
-  return { sent: res.ok };
+  return sendMail({ to, subject, text, html });
 }
 
 type SendCommentParams = {
@@ -137,10 +90,6 @@ export async function sendCommentEmail({
   commentText,
   sessionUrl,
 }: SendCommentParams) {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-  if (!apiKey || !from) return { sent: false };
-
   const subject = `Nuevo comentario de ${coachName} en tu sesión`;
 
   const text = [
@@ -164,16 +113,7 @@ export async function sendCommentEmail({
     </div>
   `;
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ from, to, subject, text, html }),
-  });
-
-  return { sent: res.ok };
+  return sendMail({ to, subject, text, html });
 }
 
 function escapeHtml(value: string) {
@@ -206,12 +146,8 @@ export async function sendWeeklySummaryEmail({
   data,
   appUrl,
 }: SendWeeklySummaryParams) {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.EMAIL_FROM?.trim();
-  if (!apiKey || !from) return { sent: false };
-
   const formatDate = (d: string) => new Date(d).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
-  const topMusclesList = data.topMuscles.slice(0, 3).map(m => m.muscle).join(", ") || "Ninguno";
+  const topMusclesList = data.topMuscles.slice(0, 3).map((m) => m.muscle).join(", ") || "Ninguno";
   const avgEnergyStr = data.avgEnergy !== null ? data.avgEnergy.toFixed(1) : "N/A";
 
   const subject = `Tu resumen semanal de entrenamiento — ${formatDate(weekStart)} al ${formatDate(weekEnd)}`;
@@ -278,11 +214,5 @@ export async function sendWeeklySummaryEmail({
     </div>
   `;
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to, subject, text, html }),
-  });
-
-  return { sent: res.ok };
+  return sendMail({ to, subject, text, html });
 }

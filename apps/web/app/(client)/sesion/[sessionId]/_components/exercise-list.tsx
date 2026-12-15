@@ -98,7 +98,7 @@ export function ExerciseList({
             <div style={{ padding: "8px 12px", background: blockBg, borderBottom: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span className="ta-mono" style={{ fontSize: 10, fontWeight: 700, color: blockColor, textTransform: "uppercase", letterSpacing: ".1em" }}>
-                  {block ? blockTypeLabel(block.type, block.intervalType).toUpperCase() : "EJERCICIOS"}
+                  {block ? (block.type === "intervals" ? "INTERVALOS" : blockTypeLabel(block.type, block.intervalType).toUpperCase()) : "EJERCICIOS"}
                 </span>
                 {block && (
                   <span style={{ fontSize: 10, color: "var(--text-mute)" }}>

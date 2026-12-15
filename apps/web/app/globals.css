@@ -213,6 +213,31 @@ input:focus-visible:not(.ta-input-inner) {
 .coach-two-col   { display: grid; grid-template-columns: 1.6fr 1fr;     gap: 18px; }
 .coach-pad       { padding: 28px; }
 
+.coach-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.coach-page-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.coach-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .coach-workout-grid {
   display: grid;
   grid-template-columns: minmax(0, 2.5fr) minmax(0, 1.5fr) 80px 120px 32px 32px 32px;
@@ -242,6 +267,14 @@ input:focus-visible:not(.ta-input-inner) {
   .coach-two-col  { grid-template-columns: 1fr; }
   .coach-pad      { padding: 16px; }
   .coach-session-split { grid-template-columns: 1fr; height: auto; }
+  .coach-page-header {
+    flex-wrap: nowrap;
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .coach-header-actions {
+    flex-wrap: nowrap;
+  }
   /* hide non-essential action items in mobile headers */
   .coach-header-action-secondary { display: none !important; }
   /* show inline search on mobile */

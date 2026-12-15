@@ -4,6 +4,7 @@ export interface ClientDetail {
   id: string;
   name: string | null;
   email: string;
+  assistantBeta: boolean;
   assignment: {
     status: string;
     plan: { id: string; title: string; weeksCount: number } | null;
@@ -14,7 +15,7 @@ export interface ClientDetail {
 }
 
 export interface ApiClientResponse {
-  client: { id: string; name: string | null; email: string; assignment: ClientDetail["assignment"] };
+  client: { id: string; name: string | null; email: string; assistantBeta: boolean; assignment: ClientDetail["assignment"] };
   recentSessions: SessionSummary[];
   weightHistory: { measuredAt: string; weightKg: string | null }[];
 }

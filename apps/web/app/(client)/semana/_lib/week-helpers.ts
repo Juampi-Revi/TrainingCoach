@@ -17,14 +17,51 @@ export function workoutBriefing(w: { tags: string[]; description: string | null;
   return parts.join(" · ");
 }
 
+export type WeekWorkoutLike = {
+  title: string;
+  session: { id: string; status: string } | null;
+};
+
+export function pickHeroWorkout<T extends WeekWorkoutLike>(workouts: T[]): T | null {
+  return (
+    workouts.find((w) => w.session?.status === "in_progress") ??
+    workouts.find((w) => !w.session) ??
+    workouts.find((w) => w.session?.status === "partial") ??
+    null
+  );
+}
+
+export function splitWeekWorkouts<T extends WeekWorkoutLike>(workouts: T[]) {
+  const hero = pickHeroWorkout(workouts);
+  const rest = hero ? workouts.filter((w) => w !== hero) : workouts;
+  return {
+    hero,
+    inProgress: rest.filter((w) => w.session?.status === "in_progress"),
+    pending: rest.filter((w) => !w.session),
+    partial: rest.filter((w) => w.session?.status === "partial"),
+    completed: rest.filter((w) => w.session?.status === "completed"),
+  };
+}
+
+export function weekIsFullyDone<T extends WeekWorkoutLike>(workouts: T[]): boolean {
+  return workouts.length > 0 && workouts.every((w) => w.session?.status === "completed");
+}
+
 export function nextWorkoutMessage(
   pending: { title: string }[],
-  completed: { title: string }[]
+  partial: { title: string }[],
+  completed: { title: string }[],
+  hero: { title: string } | null = null,
 ): string {
-  if (pending.length === 0 && completed.length > 0) return "Semana completada — descansá hasta la próxima";
-  const next = pending[0];
-  if (!next) return "Sin entrenos pendientes";
-  return `Próximo: ${next.title}`;
+  if (hero) {
+    const after = pending[0] ?? partial[0];
+    if (after) return `También: ${after.title}`;
+    return `Ahora: ${hero.title}`;
+  }
+  if (pending[0]) return `Próximo: ${pending[0].title}`;
+  if (partial[0]) return `Seguí: ${partial[0].title}`;
+  if (completed.length > 0) return "Semana completada — descansá hasta la próxima";
+  return "Sin entrenos pendientes";
 }
 
 export function todayStrip() {

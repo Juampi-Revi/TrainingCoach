@@ -215,8 +215,12 @@ export function removeAlternative(altId: string) {
   return prisma.workoutExerciseAlternative.delete({ where: { id: altId } });
 }
 
-export async function duplicateWorkoutTemplate(args: { coachUserId: string; workoutTemplateId: string }) {
-  const { coachUserId, workoutTemplateId } = args;
+export async function duplicateWorkoutTemplate(args: {
+  coachUserId: string;
+  workoutTemplateId: string;
+  title?: string;
+}) {
+  const { coachUserId, workoutTemplateId, title } = args;
 
   return prisma.$transaction(async (tx) => {
     const src = await tx.workoutTemplate.findFirst({
@@ -237,7 +241,7 @@ export async function duplicateWorkoutTemplate(args: { coachUserId: string; work
     const created = await tx.workoutTemplate.create({
       data: {
         coachUserId,
-        title: `${src.title} (copia)`,
+        title: title?.trim() || `${src.title} (copia)`,
         description: src.description,
         tags: src.tags,
         type: src.type,

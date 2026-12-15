@@ -15,6 +15,7 @@ export function PlanGridCell({
   onChangeWorkout,
   onEditProgressionNote,
   onClear,
+  onCopyToNextWeek,
   onViewWorkout,
   onOpenLibrary,
   onMoveCell,
@@ -31,6 +32,7 @@ export function PlanGridCell({
   onChangeWorkout: () => void;
   onEditProgressionNote: () => void;
   onClear: () => void;
+  onCopyToNextWeek?: () => void;
   onViewWorkout: () => void;
   onOpenLibrary: () => void;
   onMoveCell: (fromWeekIndex: number, fromDayIndex: number, toWeekIndex: number, toDayIndex: number) => void;
@@ -188,6 +190,30 @@ export function PlanGridCell({
             >
               <Icon name="info" size={13} /> Nota de progresión
             </button>
+            {onCopyToNextWeek && (
+              <button
+                onClick={() => {
+                  onMenuClose();
+                  onCopyToNextWeek();
+                }}
+                style={{
+                  width: "100%",
+                  padding: "10px 14px",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  fontSize: 13,
+                  color: "var(--text)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+                className="ta-row"
+              >
+                <Icon name="repeat" size={13} /> Usar de base (sem. +1)
+              </button>
+            )}
             <button
               onClick={() => {
                 onMenuClose();

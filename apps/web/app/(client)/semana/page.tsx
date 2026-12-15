@@ -10,7 +10,8 @@ import type { ClientWeekResponse } from "@regen/types";
 import { WeekWorkoutCard } from "./_components/week-workout-card";
 import { AfterTodaySection } from "./_components/after-today-section";
 import { WeekEffortCard } from "./_components/week-effort-card";
-import { weekContext, workoutBriefing, nextWorkoutMessage, todayStrip } from "./_lib/week-helpers";
+import { WeekHealthStrip } from "./_components/week-health-strip";
+import { weekContext, workoutBriefing, nextWorkoutMessage, splitWeekWorkouts, todayStrip, weekIsFullyDone } from "./_lib/week-helpers";
 import { precacheUrls } from "@/lib/precache-media";
 
 export default function SemanaPage() {
@@ -84,21 +85,13 @@ export default function SemanaPage() {
     );
   }
 
-  const today =
-    data.workouts.find((w) => w.session?.status === "in_progress") ??
-    data.workouts.find((w) => !w.session) ??
-    null;
-  const remaining = today ? data.workouts.filter((w) => w !== today) : data.workouts;
-  const finished = data.workouts.filter((w) => w.session?.status === "completed" || w.session?.status === "partial");
-  const completedCount = finished.length;
-  const inProgressCount = data.workouts.filter((w) => w.session?.status === "in_progress").length;
-  const doneCount = completedCount;
-
-  const inProgress = remaining.filter((w) => w.session?.status === "in_progress");
-  const pending = remaining.filter((w) => !w.session);
+  const { hero, inProgress, pending, partial, completed } = splitWeekWorkouts(data.workouts);
   const totalCount = data.workouts.length;
-  const partialCount = finished.filter((w) => w.session?.status === "partial").length;
-  const fullCompletedCount = finished.filter((w) => w.session?.status === "completed").length;
+  const inProgressCount = data.workouts.filter((w) => w.session?.status === "in_progress").length;
+  const partialCount = data.workouts.filter((w) => w.session?.status === "partial").length;
+  const fullCompletedCount = data.workouts.filter((w) => w.session?.status === "completed").length;
+  const doneCount = fullCompletedCount;
+  const weekDone = weekIsFullyDone(data.workouts);
 
   const workoutHref = (w: ClientWeekResponse["workouts"][number]) =>
     `/semana/${w.workoutTemplateId}?pwwId=${encodeURIComponent(w.pwwId)}`;
@@ -181,48 +174,49 @@ export default function SemanaPage() {
         <div style={{ fontSize: 12, color: "var(--text-mute)", marginBottom: 18, lineHeight: 1.5 }}>
           {weekContext(data.weekNumber, data.totalWeeks)}
         </div>
+        <WeekHealthStrip />
         <WeekEffortCard />
       </div>
 
       <div style={{ padding: "0 20px" }}>
         {/* Hero de intención */}
-        {today ? (
+        {hero ? (
           <div style={{ padding: "18px 18px 16px", borderRadius: 14, background: "var(--lime)", color: "var(--text-on-accent)", marginBottom: 10 }}>
             <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: ".12em", opacity: 0.7 }}>
-              HOY TOCA
+              {hero.session?.status === "in_progress" || hero.session?.status === "partial" ? "SEGUÍ" : "HOY TOCA"}
             </div>
             <div style={{ fontSize: 26, fontWeight: 700, letterSpacing: "-.02em", marginTop: 2, lineHeight: 1.2 }}>
-              {today.title}
+              {hero.title}
             </div>
             <div style={{ fontSize: 13, fontWeight: 500, opacity: 0.75, marginBottom: 14, marginTop: 4 }}>
-              {workoutBriefing(today)}
+              {workoutBriefing(hero)}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {today.session?.status === "in_progress" ? (
-                <Link href={`/sesion/${today.session.id}`} style={{ flex: 1, textDecoration: "none" }}>
+              {hero.session && hero.session.status !== "completed" ? (
+                <Link href={`/sesion/${hero.session.id}`} style={{ flex: 1, textDecoration: "none" }}>
                   <Button block size="lg" icon="play" style={{ background: "var(--text-on-accent)", color: "var(--lime)" }}>
-                    Continuar entreno
+                    {hero.session.status === "partial" ? "Seguir entreno" : "Continuar entreno"}
                   </Button>
                 </Link>
               ) : (
-                <Link href={workoutHref(today)} style={{ flex: 1, textDecoration: "none" }}>
+                <Link href={workoutHref(hero)} style={{ flex: 1, textDecoration: "none" }}>
                   <Button block size="lg" icon="play" style={{ background: "var(--text-on-accent)", color: "var(--lime)" }}>
                     Empezar entreno
                   </Button>
                 </Link>
               )}
             </div>
-            {today.progressionNote && (
+            {hero.progressionNote && (
               <div style={{ marginTop: 12, fontSize: 13, fontWeight: 700, opacity: 0.9 }}>
-                {today.progressionNote}
+                {hero.progressionNote}
               </div>
             )}
           </div>
         ) : (
           <div style={{ padding: 18, borderRadius: 14, background: "var(--bg-1)", border: "1px solid var(--line)", marginBottom: 10, textAlign: "center" }}>
-            <div style={{ fontSize: 15, fontWeight: 600 }}>Semana completada</div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{weekDone ? "Semana completada" : "Sin entreno ahora"}</div>
             <div style={{ fontSize: 13, color: "var(--text-mute)", marginTop: 4 }}>
-              Buen trabajo — descansá hasta la próxima semana
+              {weekDone ? "Buen trabajo — descansá hasta la próxima semana" : "Cuando tu coach asigne, aparece acá."}
             </div>
           </div>
         )}
@@ -248,15 +242,59 @@ export default function SemanaPage() {
           </>
         )}
 
-        {/* Después de hoy — colapsable */}
-        {(pending.length > 0 || finished.length > 0) && (
-          <AfterTodaySection pending={pending} completed={finished} workoutHref={workoutHref} />
+        {pending.length > 0 && (
+          <>
+            <div style={{ fontSize: 11, color: "var(--text-mute)", textTransform: "uppercase", letterSpacing: ".1em", fontWeight: 700, margin: "16px 0 10px" }}>
+              Pendientes
+            </div>
+            {pending.map((w) => (
+              <WeekWorkoutCard
+                key={w.pwwId}
+                href={workoutHref(w)}
+                title={w.title}
+                description={w.description}
+                tags={w.tags}
+                exerciseCount={w.exerciseCount}
+                progressionNote={w.progressionNote}
+                variant="pending"
+              />
+            ))}
+          </>
         )}
 
-        {/* Next step */}
+        {partial.length > 0 && (
+          <>
+            <div style={{ fontSize: 11, color: "var(--text-mute)", textTransform: "uppercase", letterSpacing: ".1em", fontWeight: 700, margin: "16px 0 10px" }}>
+              A medias
+            </div>
+            {partial.map((w) => {
+              const s = w.session;
+              return (
+                <WeekWorkoutCard
+                  key={w.pwwId}
+                  href={s ? `/sesion/${s.id}` : workoutHref(w)}
+                  title={w.title}
+                  description={w.description}
+                  tags={w.tags}
+                  exerciseCount={w.exerciseCount}
+                  progressionNote={w.progressionNote}
+                  variant="partial"
+                  badge={
+                    s?.setsCount != null && s?.targetSetsCount != null
+                      ? { text: `Parcial ${s.setsCount}/${s.targetSetsCount}`, tone: "warn" }
+                      : { text: "A medias", tone: "warn" }
+                  }
+                />
+              );
+            })}
+          </>
+        )}
+
+        <AfterTodaySection completed={completed} workoutHref={workoutHref} />
+
         <div style={{ marginTop: 18, padding: "14px 16px", borderRadius: 12, background: "var(--bg-1)", border: "1px solid var(--line)" }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: "var(--text-mute)", letterSpacing: ".05em" }}>
-            {nextWorkoutMessage(pending, finished)}
+            {nextWorkoutMessage(pending, partial, completed, hero)}
           </div>
         </div>
       </div>

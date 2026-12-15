@@ -23,7 +23,6 @@ export default function WorkoutsPage() {
   const router = useRouter();
   const [templates, setTemplates] = useState<WorkoutTemplateSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{ message: string; onConfirm: () => void } | null>(null);
@@ -76,18 +75,8 @@ export default function WorkoutsPage() {
     });
   }
 
-  async function createTemplate() {
-    setCreating(true);
-    try {
-      const t = await api.post<{ id: string }>("/coach/workouts", {
-        title: "Nuevo entrenamiento",
-        description: "",
-      });
-      router.push(`/coach/workouts/${t.id}`);
-    } catch (e) {
-      console.error(e);
-      setCreating(false);
-    }
+  function createTemplate() {
+    router.push("/coach/workouts/nuevo");
   }
 
   return (
@@ -98,8 +87,8 @@ export default function WorkoutsPage() {
       subtitle={`${templates.length} entrenamientos`}
       coachName={user?.name ?? "Coach"}
       actions={
-        <Button size="sm" icon="plus" disabled={creating} onClick={createTemplate}>
-          {creating ? "Creando…" : "Nuevo entrenamiento"}
+        <Button size="sm" icon="plus" onClick={createTemplate}>
+          Nuevo entrenamiento
         </Button>
       }
     >

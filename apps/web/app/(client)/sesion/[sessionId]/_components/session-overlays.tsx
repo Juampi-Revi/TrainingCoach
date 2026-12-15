@@ -13,7 +13,8 @@ import { ResetModal } from "./reset-modal";
 import { BlockRunnerOverlay } from "./block-runner-overlay";
 import { PreSelectSheet } from "./pre-select-sheet";
 import type { EffortMode, SheetRow, LastRef } from "./_types";
-import { nextSupersetIndex } from "../_lib/session-view";
+import { filledSetCount, isTimedExercise } from "../_lib/logger-save";
+import { canFinishSessionAfterBlock, nextSupersetIndex, wouldCompleteAfterLogging } from "../_lib/session-view";
 
 type BlockBucket = { block: WorkoutBlockSummary; exercises: SessionExercise[] };
 
@@ -84,6 +85,7 @@ export function SessionOverlays({
   showEarlyFinish,
   setShowEarlyFinish,
   onEarlyFinishConfirm,
+  onFinishSession,
   preSelectExIdx,
   setPreSelectExIdx,
   confirmGoToEx,
@@ -157,6 +159,7 @@ export function SessionOverlays({
   showEarlyFinish: boolean;
   setShowEarlyFinish: (v: boolean) => void;
   onEarlyFinishConfirm: () => void;
+  onFinishSession: () => void;
   preSelectExIdx: number | null;
   setPreSelectExIdx: (v: number | null) => void;
   confirmGoToEx: (i: number) => void;
@@ -177,6 +180,7 @@ export function SessionOverlays({
           advancesSuperset={nextSupersetIndex(session.exercises, session.exercises.findIndex((item) => item.id === ex.id)) != null}
           onContinue={onContinue}
           onClose={() => setLoggerOpen(false)}
+          finishesSession={wouldCompleteAfterLogging(session, ex.id, filledSetCount(sheetRows, isTimedExercise(ex)))}
         />
       )}
 
@@ -203,6 +207,8 @@ export function SessionOverlays({
           load();
         }}
         onSaved={load}
+        canFinishSession={currentBlockId ? canFinishSessionAfterBlock(session, currentBlockId) : false}
+        onFinishSession={onFinishSession}
       />
 
       {isResting && (

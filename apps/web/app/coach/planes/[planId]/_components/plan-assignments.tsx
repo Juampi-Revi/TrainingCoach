@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/lib/toast";
 import { Badge, Button, Icon } from "@/components/ui";
@@ -58,6 +59,7 @@ export function PlanAssignments({
 }) {
   const { api } = useAuth();
   const toast = useToast();
+  const router = useRouter();
   const [savingId, setSavingId] = useState<string | null>(null);
 
   const active = useMemo(
@@ -94,7 +96,24 @@ export function PlanAssignments({
     }
   }
 
-  if (active.length === 0) return null;
+  if (active.length === 0) {
+    return (
+      <div className="plan-assign-empty">
+        <div className="plan-assign-empty-title">Nadie tiene este plan todavía</div>
+        <div className="plan-assign-empty-body">
+          Abrí la ficha del alumno y asignalo en un tap. Empieza hoy.
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="plan-assign-empty-action"
+          onClick={() => router.push("/coach/alumnos")}
+        >
+          Ir a alumnos
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div style={{ marginBottom: 16 }}>

@@ -1,158 +1,100 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
-import { Button, StateBlock } from "@/components/ui";
+import { useToast } from "@/lib/toast";
+import { Button, Icon, StateBlock } from "@/components/ui";
 import { DesktopShell } from "@/components/layout/desktop-shell";
-import { AddClientModal } from "./_components";
-import { ClientCard, clientStatus } from "./_components/client-card";
 import type { CoachClientSummary } from "@regen/types";
+import { AddClientModal } from "./_components";
+import { RosterSection } from "./_components/roster-section";
+import { useRoster } from "./_hooks/use-roster";
+import "./_components/_roster.css";
 
 export default function AlumnosPage() {
-  const { api, user } = useAuth();
+  const { user } = useAuth();
+  const toast = useToast();
   const router = useRouter();
-  const [clients, setClients] = useState<CoachClientSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const roster = useRoster();
   const [showAdd, setShowAdd] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    api.get<CoachClientSummary[]>("/coach/clients")
-      .then(setClients)
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [api]);
+    if (roster.error) toast.error(roster.error);
+  }, [roster.error, toast]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const base = q ? clients.filter((c) => (c.name ?? c.email).toLowerCase().includes(q)) : clients;
-    const priority = (c: CoachClientSummary) => {
-      const { tone } = clientStatus(c);
-      if (tone === "danger") return 0;
-      if (tone === "warn") return 1;
-      return 2;
-    };
-    return [...base].sort((a, b) => {
-      const pa = priority(a);
-      const pb = priority(b);
-      if (pa !== pb) return pa - pb;
-      const an = (a.name ?? a.email).toLowerCase();
-      const bn = (b.name ?? b.email).toLowerCase();
-      return an.localeCompare(bn);
-    });
-  }, [clients, search]);
-
-  function toggleSelect(clientId: string) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(clientId)) next.delete(clientId);
-      else next.add(clientId);
-      return next;
-    });
-  }
-
-  function clearSelection() {
-    setSelectedIds(new Set());
-  }
-
-  const selectedList = clients.filter((c) => selectedIds.has(c.id));
-
-  const handleClientAction = (_action: string, client: CoachClientSummary) => {
+  function openFicha(client: CoachClientSummary) {
     router.push(`/coach/alumnos/${client.id}`);
-  };
+  }
+
+  function writeTo(client: CoachClientSummary) {
+    router.push(`/coach/mensajes/${client.id}`);
+  }
+
+  const { today, missing, noPlan } = roster.groups;
+  const subtitle = roster.loading
+    ? "Cargando…"
+    : `${today.length} hoy · ${missing.length} faltan`;
 
   return (
     <>
       <DesktopShell
         active="athletes"
         title="Alumnos"
-        subtitle={`${clients.length} en total`}
+        subtitle={subtitle}
         coachName={user?.name ?? "Coach"}
         actions={
-          <>
-            <div className="coach-header-action-secondary" style={{ display: "flex", alignItems: "center", gap: 8, width: 240, height: 36, background: "var(--bg-2)", border: "1px solid var(--line-2)", borderRadius: 10, padding: "0 12px" }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-mute)" strokeWidth="1.8" strokeLinecap="round">
-                <path d="M11 19a8 8 0 1 1 5.3-14 8 8 0 0 1-5.3 14zM21 21l-4.3-4.3" />
-              </svg>
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar…" style={{ flex: 1, background: "transparent", border: "none", outline: "none", fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--text)" }} />
-            </div>
-            <Button icon="plus" onClick={() => setShowAdd(true)}>Agregar alumno</Button>
-          </>
+          <Button icon="plus" ariaLabel="Agregar alumno" onClick={() => setShowAdd(true)}>
+            <span className="roster-add-label">Agregar alumno</span>
+          </Button>
         }
       >
         <div className="coach-pad">
-          <div className="coach-mobile-search" style={{ display: "none", alignItems: "center", gap: 8, height: 40, background: "var(--bg-2)", border: "1px solid var(--line-2)", borderRadius: 10, padding: "0 12px", marginBottom: 16 }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-mute)" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M11 19a8 8 0 1 1 5.3-14 8 8 0 0 1-5.3 14zM21 21l-4.3-4.3" />
-            </svg>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar alumno…" style={{ flex: 1, background: "transparent", border: "none", outline: "none", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--text)" }} />
+          <div className="roster">
+            <label className="roster-search">
+              <Icon name="search" size={16} color="var(--text-mute)" />
+              <input
+                value={roster.search}
+                onChange={(e) => roster.setSearch(e.target.value)}
+                placeholder="Buscar alumno…"
+                autoCapitalize="none"
+              />
+            </label>
+
+            {!roster.loading && roster.clients.length > 0 && (
+              <div className="roster-counts">
+                <span className="roster-count is-today"><strong>{today.length}</strong> hoy</span>
+                <span className="roster-count is-missing"><strong>{missing.length}</strong> faltan</span>
+                <span className="roster-count is-noplan"><strong>{noPlan.length}</strong> sin plan</span>
+              </div>
+            )}
+
+            {roster.loading ? (
+              <StateBlock kind="loading" title="Cargando alumnos…" />
+            ) : roster.clients.length === 0 ? (
+              <StateBlock kind="empty" title="Sin alumnos" body='Agregá tu primer alumno con "Agregar alumno".' />
+            ) : today.length + missing.length + noPlan.length === 0 ? (
+              <StateBlock kind="empty" title="Sin resultados" body="Ningún alumno coincide con tu búsqueda." />
+            ) : (
+              <>
+                <RosterSection title={`Faltan · ${missing.length}`} clients={missing} onOpen={openFicha} onMessage={writeTo} />
+                <RosterSection title={`Entrenó hoy · ${today.length}`} clients={today} onOpen={openFicha} onMessage={writeTo} />
+                <RosterSection title={`Sin plan · ${noPlan.length}`} clients={noPlan} onOpen={openFicha} onMessage={writeTo} />
+              </>
+            )}
           </div>
-
-          {selectedIds.size > 0 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                flexWrap: "wrap",
-                marginBottom: 14,
-                padding: "10px 12px",
-                borderRadius: 12,
-                border: "1px solid color-mix(in srgb, var(--lime) 35%, transparent)",
-                background: "color-mix(in srgb, var(--lime) 8%, transparent)",
-              }}
-            >
-              <span style={{ fontSize: 13, fontWeight: 700 }}>
-                {selectedIds.size} seleccionado{selectedIds.size === 1 ? "" : "s"}
-              </span>
-              <div style={{ flex: 1 }} />
-              {selectedList.length === 1 && (
-                <>
-                  <Button size="sm" variant="secondary" icon="calendar" onClick={() => router.push(`/coach/alumnos/${selectedList[0]!.id}`)}>
-                    Asignar plan
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={() => router.push(`/coach/alumnos/${selectedList[0]!.id}`)}>
-                    Abrir
-                  </Button>
-                </>
-              )}
-              {selectedList.length > 1 && (
-                <span style={{ fontSize: 12, color: "var(--text-mute)" }}>
-                  Acciones masivas de plan/mensaje: elegí de a uno por ahora
-                </span>
-              )}
-              <Button size="sm" variant="ghost" onClick={clearSelection}>
-                Limpiar
-              </Button>
-            </div>
-          )}
-
-          {loading ? (
-            <StateBlock kind="loading" title="Cargando alumnos…" />
-          ) : filtered.length === 0 && !search ? (
-            <StateBlock kind="empty" title="Sin alumnos" body='Agregá tu primer alumno con el botón "Agregar alumno".' />
-          ) : filtered.length === 0 ? (
-            <StateBlock kind="empty" title="Sin resultados" body="Ningún alumno coincide con tu búsqueda." />
-          ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12 }}>
-              {filtered.map((c, i) => (
-                <ClientCard
-                  key={c.id}
-                  client={c}
-                  index={i}
-                  onAction={handleClientAction}
-                  selected={selectedIds.has(c.id)}
-                  onToggleSelect={toggleSelect}
-                />
-              ))}
-            </div>
-          )}
         </div>
       </DesktopShell>
 
-      {showAdd && <AddClientModal onClose={() => setShowAdd(false)} onAdded={c => setClients(prev => [...prev, c])} />}
+      {showAdd && (
+        <AddClientModal
+          onClose={() => setShowAdd(false)}
+          onAdded={(c) => {
+            roster.addClient(c);
+            setShowAdd(false);
+          }}
+        />
+      )}
     </>
   );
 }

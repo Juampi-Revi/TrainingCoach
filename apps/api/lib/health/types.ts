@@ -35,10 +35,15 @@ export interface UserProfile {
   email?: string;
 }
 
+export interface OauthExchangeOptions {
+  codeVerifier?: string;
+}
+
 export interface HealthProvider {
   readonly name: string;
-  getAuthUrl(state: string, redirectUri: string): string;
-  exchangeCode(code: string, redirectUri: string): Promise<ProviderTokens>;
+  configured(): boolean;
+  getAuthUrl(state: string, redirectUri: string, options?: OauthExchangeOptions): string;
+  exchangeCode(code: string, redirectUri: string, options?: OauthExchangeOptions): Promise<ProviderTokens>;
   refreshToken?(tokens: ProviderTokens): Promise<ProviderTokens>;
   fetchDailyMetrics(
     tokens: ProviderTokens,

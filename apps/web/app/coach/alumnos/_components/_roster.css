@@ -1,0 +1,151 @@
+.roster {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.roster-search {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--bg-2);
+}
+
+.roster-search input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.roster-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.roster-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--line-2);
+  background: var(--bg-1);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.roster-count strong {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.roster-count.is-today strong { color: var(--lime); }
+.roster-count.is-missing strong { color: var(--warn); }
+.roster-count.is-noplan strong { color: var(--text-mute); }
+
+.roster-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.roster-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  padding: 0 2px;
+}
+
+.roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.roster-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-1);
+}
+
+.roster-open {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  flex: 1;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.roster-row-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.roster-row-name {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roster-row-meta {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.roster-row-meta.is-today { color: var(--lime); }
+.roster-row-meta.is-stale { color: var(--warn); }
+.roster-row-meta.is-cold { color: var(--danger); }
+
+.roster-msg {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .roster-add-label {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .roster {
+    max-width: 640px;
+  }
+}

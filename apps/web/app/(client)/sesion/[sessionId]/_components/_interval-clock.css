@@ -1,0 +1,206 @@
+.interval-clock {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.interval-clock.is-work {
+  background:
+    radial-gradient(ellipse at 50% -8%, color-mix(in srgb, var(--lime) 18%, transparent), transparent 52%),
+    var(--bg);
+}
+
+.interval-clock.is-rest,
+.interval-clock.is-prep {
+  background:
+    radial-gradient(ellipse at 50% -8%, color-mix(in srgb, var(--info) 16%, transparent), transparent 52%),
+    var(--bg);
+}
+
+.interval-clock-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: calc(44px + env(safe-area-inset-top)) var(--s-4) var(--s-3);
+}
+
+.interval-clock-close {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.interval-clock-phase {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.interval-clock.is-work .interval-clock-phase { color: var(--lime); }
+.interval-clock.is-rest .interval-clock-phase,
+.interval-clock.is-prep .interval-clock-phase { color: var(--info); }
+
+.interval-clock-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.interval-clock-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--s-5);
+  min-height: 0;
+  gap: var(--s-4);
+}
+
+.interval-clock-name {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(28px, 8vw, 44px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.interval-clock-secs {
+  font-family: var(--font-mono);
+  font-size: clamp(72px, 22vw, 120px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.06em;
+}
+
+.interval-clock.is-work .interval-clock-secs { color: var(--lime); }
+.interval-clock.is-rest .interval-clock-secs,
+.interval-clock.is-prep .interval-clock-secs { color: var(--info); }
+
+.interval-clock-bar {
+  width: min(100%, 320px);
+  height: 8px;
+  border-radius: 99px;
+  background: var(--bg-3);
+  overflow: hidden;
+}
+
+.interval-clock-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: currentColor;
+  transition: width 1s linear;
+}
+
+.interval-clock.is-work .interval-clock-bar { color: var(--lime); }
+.interval-clock.is-rest .interval-clock-bar,
+.interval-clock.is-prep .interval-clock-bar { color: var(--info); }
+
+.interval-clock-next {
+  width: min(100%, 360px);
+  margin: 0 auto var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-1);
+}
+
+.interval-clock-next span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-mute);
+  margin-bottom: 4px;
+}
+
+.interval-clock-next strong {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.interval-clock-actions {
+  padding: 0 var(--s-4) calc(var(--s-5) + env(safe-area-inset-bottom));
+}
+
+.interval-clock-btn {
+  width: 100%;
+  min-height: 56px;
+  border: none;
+  border-radius: var(--r-md);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+}
+
+.interval-clock-btn.is-start {
+  background: var(--lime);
+  color: var(--text-on-accent);
+}
+
+.interval-clock-btn.is-pause {
+  background: var(--bg-2);
+  color: var(--text);
+  border: 1px solid var(--line-2);
+}
+
+.interval-clock-done {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  padding: var(--s-6);
+  text-align: center;
+}
+
+.interval-clock-done h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.interval-clock-done p {
+  margin: 0;
+  color: var(--text-mute);
+  font-size: 14px;
+}
+
+.interval-clock-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  padding: var(--s-6);
+  text-align: center;
+  color: var(--text-mute);
+}

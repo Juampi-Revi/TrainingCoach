@@ -110,11 +110,12 @@ export function getClientIP(req: Request): string {
  * Rate limit configurations by endpoint type
  */
 export const RateLimits = {
-  // Auth endpoints - very strict
+  // Auth endpoints - very strict (login / brute-force surfaces only)
   AUTH: { limit: 5, windowMs: 60_000 },           // 5 per minute
   LOGIN: { limit: 10, windowMs: 60_000 },         // 10 per minute
   REGISTER: { limit: 3, windowMs: 60_000 },       // 3 per minute
   PASSWORD_RESET: { limit: 3, windowMs: 3_600_000 }, // 3 per hour
+  REFRESH: { limit: 30, windowMs: 60_000 },       // session keep-alive
   
   // General API - moderate
   DEFAULT: { limit: 100, windowMs: 60_000 },      // 100 per minute
@@ -146,7 +147,7 @@ export function getRateLimitConfig(path: string, method: string): RateLimitConfi
   }
 
   // Auth endpoints
-  if (lowerPath.includes("/auth/login")) {
+  if (lowerPath.includes("/auth/login") || lowerPath.includes("/auth/google")) {
     return RateLimits.LOGIN;
   }
   if (lowerPath.includes("/auth/register")) {
@@ -155,8 +156,19 @@ export function getRateLimitConfig(path: string, method: string): RateLimitConfi
   if (lowerPath.includes("/auth/forgot-password") || lowerPath.includes("/auth/reset-password")) {
     return RateLimits.PASSWORD_RESET;
   }
+  if (lowerPath.includes("/auth/refresh")) {
+    return RateLimits.REFRESH;
+  }
+  if (lowerPath.includes("/auth/me") || lowerPath.includes("/auth/logout")) {
+    return lowerMethod === "get" ? RateLimits.GET : RateLimits.POST;
+  }
   if (lowerPath.includes("/auth/")) {
     return RateLimits.AUTH;
+  }
+
+  // Garmin push webhooks — bursts of dailies/sleeps
+  if (lowerPath.includes("/webhooks/garmin")) {
+    return RateLimits.DEFAULT;
   }
 
   // Sync endpoints
@@ -189,8 +201,15 @@ export function generateRateLimitKey(req: Request, path: string): string {
   const ip = getClientIP(req);
   const method = req.method.toLowerCase();
   
-  // For auth endpoints, use IP only to prevent brute force
-  if (path.includes("/auth/")) {
+  // Login surfaces: IP only, to slow brute force. /auth/me and refresh
+  // share the same IP in Docker (often "unknown") and must not starve login.
+  if (
+    path.includes("/auth/login") ||
+    path.includes("/auth/register") ||
+    path.includes("/auth/forgot-password") ||
+    path.includes("/auth/reset-password") ||
+    path.includes("/auth/google")
+  ) {
     return `ip:${ip}`;
   }
   

@@ -31,4 +31,30 @@ describe("parseLoggedPlate", () => {
   it("ignores a question without foods", () => {
     expect(parseLoggedPlate("cuantas calorias comi hoy?")).toBeNull();
   });
+
+  it("reads counted fruit, cups and slices", () => {
+    expect(parseLoggedPlate("comi 2 bananas y un yogurt")).toEqual({
+      replaceLast: false,
+      items: [
+        { query: "bananas", quantity: 2 },
+        { query: "yogurt" },
+      ],
+    });
+    expect(parseLoggedPlate("desayune una taza de avena")).toEqual({
+      replaceLast: false,
+      items: [{ query: "avena", quantity: 1 }],
+    });
+    expect(parseLoggedPlate("comi 2 fetas de pan y jamon")).toEqual({
+      replaceLast: false,
+      items: [
+        { query: "pan", quantity: 2 },
+        { query: "jamon" },
+      ],
+    });
+  });
+
+  it("does not log a request for ideas", () => {
+    expect(parseLoggedPlate("qué puedo cenar hoy?")).toBeNull();
+    expect(parseLoggedPlate("ideas para bajar la hinchazón")).toBeNull();
+  });
 });

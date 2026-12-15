@@ -37,6 +37,7 @@ export function LoggerSheet({
   advancesSuperset,
   onContinue,
   onClose,
+  finishesSession,
 }: {
   ex: SessionExercise;
   sessionId: string;
@@ -59,6 +60,7 @@ export function LoggerSheet({
   advancesSuperset: boolean;
   onContinue: (restSeconds: number) => void;
   onClose: () => void;
+  finishesSession?: boolean;
 }) {
   const isCardioPure = !!ex.target?.durationSeconds && !ex.target?.reps && !ex.target?.sets;
   const [hiddenTechniqueUrls, setHiddenTechniqueUrls] = useState<Record<string, boolean>>({});
@@ -129,6 +131,7 @@ export function LoggerSheet({
             effortMode={effortMode}
             advancesSuperset={advancesSuperset}
             onContinue={onContinue}
+            finishesSession={finishesSession}
           />
         ) : undefined
       }

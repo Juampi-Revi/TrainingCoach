@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
             id: true,
             email: true,
             displayName: true,
+            assistantBeta: true,
             planAssignments: {
               where: { OR: [{ status: "active" }, { status: "paused" }] },
               orderBy: { createdAt: "desc" },
@@ -47,6 +48,7 @@ export async function GET(req: NextRequest) {
           id: r.client.id,
           email: r.client.email,
           name: r.client.displayName,
+          assistantBeta: r.client.assistantBeta,
           relationStatus: r.status,
           assignment: assignment
             ? { status: assignment.status, startDate: assignment.startDate, plan: assignment.plan }

@@ -48,6 +48,6 @@ export async function POST(req: NextRequest) {
 
     if (sent) return ok({ sent: true });
     if (!configured) return ok({ sent: false, resetUrl: resetPath });
-    return ok({ sent: false });
+    return err("No se pudo enviar el email. Intentá de nuevo.", 502);
   });
 }

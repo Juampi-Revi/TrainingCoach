@@ -24,6 +24,49 @@ export function recommendedRestSeconds(
   return 90;
 }
 
+export function afterLoggerSave(input: {
+  completes: boolean;
+  startRest?: boolean;
+  requestedSeconds?: number;
+  lastEffort?: string;
+  effortMode: EffortMode;
+  exercise: SessionExercise;
+  setRestTotal: (seconds: number) => void;
+  setRestSeconds: (seconds: number | null) => void;
+  setRestSuggestion: (value: string | null) => void;
+  setRestFromLogger: (value: boolean) => void;
+  setLoggerOpen: (open: boolean) => void;
+  onAllWorkLogged?: () => void;
+}): void {
+  if (input.completes) {
+    input.setLoggerOpen(false);
+    input.onAllWorkLogged?.();
+    return;
+  }
+  if (input.startRest) queueLoggerRest(input);
+}
+
+export function queueLoggerRest(input: {
+  requestedSeconds?: number;
+  lastEffort?: string;
+  effortMode: EffortMode;
+  exercise: SessionExercise;
+  setRestTotal: (seconds: number) => void;
+  setRestSeconds: (seconds: number | null) => void;
+  setRestSuggestion: (value: string | null) => void;
+  setRestFromLogger: (value: boolean) => void;
+  setLoggerOpen: (open: boolean) => void;
+}): void {
+  const rest = input.requestedSeconds && input.requestedSeconds > 0
+    ? Math.round(input.requestedSeconds)
+    : recommendedRestSeconds(input.exercise, input.lastEffort, input.effortMode);
+  input.setRestTotal(rest);
+  input.setRestSeconds(rest);
+  input.setRestSuggestion(restSuggestionText(input.exercise, input.lastEffort, input.effortMode, rest));
+  input.setRestFromLogger(true);
+  input.setLoggerOpen(false);
+}
+
 export function restSuggestionText(
   ex: SessionExercise,
   lastEffort: string | undefined,

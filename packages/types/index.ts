@@ -17,6 +17,14 @@ export type UserType = "athlete" | "gym_member" | "coach" | "gym_admin";
  */
 export type BusinessType = "solo_coach" | "gym" | "online_platform";
 export type SessionStatus = "pending" | "in_progress" | "partial" | "completed" | "discarded";
+export type ReplaceOpenSession = "close" | "discard";
+
+export interface OpenSessionConflict {
+  id: string;
+  title: string;
+  setsCount: number;
+  targetSetsCount: number;
+}
 export type PlanStatus = "draft" | "published" | "archived";
 export type AssignmentStatus = "active" | "paused" | "finished";
 export type BlockType = "warmup" | "strength" | "intervals" | "cardio" | "cooldown";
@@ -107,6 +115,13 @@ export interface AuthUser {
   billingStatus: BillingStatus;
   emailVerified?: boolean;
   assistantBeta?: boolean;
+}
+
+export interface AssistantAppSettings {
+  hasKey: boolean;
+  keyPreview: string | null;
+  model: string;
+  monthlyBudgetUsd: number;
 }
 
 export interface LoginRequest {
@@ -458,6 +473,7 @@ export interface CoachClientSummary {
   id: string;
   email: string;
   name: string | null;
+  assistantBeta?: boolean;
   relationStatus: string;
   assignment: {
     status: AssignmentStatus;

@@ -83,6 +83,7 @@ export function LoggerFooter({
   effortMode,
   advancesSuperset,
   onContinue,
+  finishesSession,
 }: {
   sheetSaving: boolean;
   onClose: () => void;
@@ -92,6 +93,7 @@ export function LoggerFooter({
   effortMode: EffortMode;
   advancesSuperset: boolean;
   onContinue: (restSeconds: number) => void;
+  finishesSession?: boolean;
 }) {
   const lastEffort = [...sheetRows].reverse().find((r) => r.effort)?.effort;
   const restSec = recommendedRestSeconds(ex, lastEffort, effortMode);
@@ -123,36 +125,40 @@ export function LoggerFooter({
       >
         Cerrar
       </button>
-      <label style={{ display: "flex", alignItems: "center", gap: 4, padding: "0 8px", borderRadius: 12, border: "1px solid var(--line-2)", color: "var(--text-mute)", fontSize: 12, fontWeight: 700 }}>
-        <input
-          type="number"
-          min={5}
-          inputMode="numeric"
-          aria-label="Segundos de descanso"
-          value={restPick}
-          onChange={(event) => setRestPick(event.target.value)}
-          style={{ width: 52, border: "none", background: "transparent", color: "var(--text)", fontSize: 14, fontWeight: 700, textAlign: "right" }}
-        />
-        s
-      </label>
-      <button
-        type="button"
-        onClick={() => {
-          const seconds = Math.max(5, Math.round(Number(restPick) || restSec));
-          onContinue(seconds);
-        }}
-        disabled={sheetSaving}
-        style={{
-          flex: 1, padding: "12px 0", borderRadius: 12,
-          border: "1px solid var(--line-2)", background: "transparent",
-          color: "var(--text-mute)", fontSize: 13, fontWeight: 700,
-          cursor: sheetSaving ? "not-allowed" : "pointer",
-          display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
-        }}
-      >
-        <Icon name="timer" size={13} color="var(--text-mute)" />
-        {advancesSuperset ? "Siguiente" : "Descanso"}
-      </button>
+      {!finishesSession && (
+        <>
+          <label style={{ display: "flex", alignItems: "center", gap: 4, padding: "0 8px", borderRadius: 12, border: "1px solid var(--line-2)", color: "var(--text-mute)", fontSize: 12, fontWeight: 700 }}>
+            <input
+              type="number"
+              min={5}
+              inputMode="numeric"
+              aria-label="Segundos de descanso"
+              value={restPick}
+              onChange={(event) => setRestPick(event.target.value)}
+              style={{ width: 52, border: "none", background: "transparent", color: "var(--text)", fontSize: 14, fontWeight: 700, textAlign: "right" }}
+            />
+            s
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              const seconds = Math.max(5, Math.round(Number(restPick) || restSec));
+              onContinue(seconds);
+            }}
+            disabled={sheetSaving}
+            style={{
+              flex: 1, padding: "12px 0", borderRadius: 12,
+              border: "1px solid var(--line-2)", background: "transparent",
+              color: "var(--text-mute)", fontSize: 13, fontWeight: 700,
+              cursor: sheetSaving ? "not-allowed" : "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
+            }}
+          >
+            <Icon name="timer" size={13} color="var(--text-mute)" />
+            {advancesSuperset ? "Siguiente" : "Descanso"}
+          </button>
+        </>
+      )}
       <button
         type="button"
         className={justSaved ? "ta-save-ok" : undefined}
@@ -161,7 +167,7 @@ export function LoggerFooter({
         onClick={() => { void saveSheet(); }}
       >
         <Icon name="check" size={16} color="var(--text-on-accent)" />
-        {sheetSaving ? "Guardando…" : justSaved ? "Guardado ✓" : "Guardar series"}
+        {sheetSaving ? "Guardando…" : finishesSession ? "Finalizar sesión" : justSaved ? "Guardado ✓" : "Guardar series"}
       </button>
     </div>
   );

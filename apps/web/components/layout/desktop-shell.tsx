@@ -151,17 +151,12 @@ export function DesktopShell({
 
       <main className="coach-main">
         {title && (
-          <header style={{
-            display: "flex", alignItems: "center", justifyContent: "space-between",
-            flexWrap: "wrap",
-            padding: "16px 20px", borderBottom: "1px solid var(--line)",
-            flexShrink: 0, gap: 12, minWidth: 0,
-          }}>
-            <div style={{ minWidth: 0, flex: 1 }}>
+          <header className="coach-page-header">
+            <div className="coach-page-title">
               <div className="ta-ellipsis" style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-.02em" }}>{title}</div>
               {subtitle && <div className="ta-ellipsis" style={{ fontSize: 13, color: "var(--text-mute)", marginTop: 2 }}>{subtitle}</div>}
             </div>
-            {actions && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>{actions}</div>}
+            {actions && <div className="coach-header-actions">{actions}</div>}
           </header>
         )}
         <div className="ta-scroll coach-scroll">{children}</div>

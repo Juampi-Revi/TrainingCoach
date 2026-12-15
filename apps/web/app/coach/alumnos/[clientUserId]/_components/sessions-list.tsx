@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Icon, StateBlock } from "@/components/ui";
 import type { SessionSummary } from "@regen/types";
@@ -15,6 +16,7 @@ interface SessionsListProps {
   hasMore?: boolean;
   onLoadMore?: () => void;
   limit?: number;
+  previewCount?: number;
   showStatus?: boolean;
   statusFilter?: string;
   onStatusFilterChange?: (status: string) => void;
@@ -50,12 +52,17 @@ export function SessionsList({
   hasMore = false,
   onLoadMore,
   limit,
+  previewCount,
   showStatus = false,
   statusFilter = "",
   onStatusFilterChange,
 }: SessionsListProps) {
   const router = useRouter();
-  const items = limit ? sessions.slice(0, limit) : sessions;
+  const [expanded, setExpanded] = useState(false);
+  const collapsed = previewCount != null && !expanded;
+  const sliced = limit ? sessions.slice(0, limit) : sessions;
+  const items = collapsed ? sliced.slice(0, previewCount) : sliced;
+  const canExpand = collapsed && (sessions.length > previewCount || hasMore);
 
   if (loading) {
     return <StateBlock kind="loading" title="Cargando sesiones…" />;
@@ -73,7 +80,7 @@ export function SessionsList({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      {onStatusFilterChange && (
+      {onStatusFilterChange && !collapsed && (
         <div style={{ display: "flex", gap: 6, marginBottom: 4, flexWrap: "wrap" }}>
           {STATUS_OPTIONS.map((opt) => (
             <button
@@ -177,7 +184,13 @@ export function SessionsList({
         </div>
       )}
 
-      {hasMore && !loadingMore && onLoadMore && (
+      {canExpand && (
+        <Button variant="outline" onClick={() => setExpanded(true)} style={{ width: "100%" }}>
+          Ver más
+        </Button>
+      )}
+
+      {hasMore && !loadingMore && !collapsed && onLoadMore && (
         <Button variant="outline" onClick={() => onLoadMore?.()} style={{ width: "100%" }}>
           Cargar más
         </Button>

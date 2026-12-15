@@ -17,7 +17,9 @@ export async function POST(req: NextRequest) {
     return ok({
       success: true,
       syncedDays: result.syncedDays,
-      message: `${result.syncedDays} días sincronizados`,
+      message: result.syncedDays > 0
+        ? `${result.syncedDays} días sincronizados`
+        : "Garmin manda los datos cuando el reloj sincroniza con Garmin Connect",
     });
   });
 }

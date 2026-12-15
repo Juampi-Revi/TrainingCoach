@@ -882,6 +882,7 @@ model HealthProviderConnection {
 
   @@unique([userId, provider])
   @@index([userId, isActive])
+  @@index([provider, providerUserId])
 }
 
 model NotificationSettings {

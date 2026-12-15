@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
-const EXPIRES_IN = "15m";        // Access token: short-lived
+const EXPIRES_IN = "2h";         // Access token: a gym session, not a coffee break
 const REFRESH_EXPIRES_IN = "7d"; // Refresh token: longer-lived
 const TWO_FACTOR_EXPIRES_IN = "5m";
 

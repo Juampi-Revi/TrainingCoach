@@ -69,6 +69,10 @@ export function autofillNextRow(
   );
 }
 
+export function filledSetCount(rows: SheetRow[], timed: boolean): number {
+  return rows.filter((row) => rowHasData(row, timed)).length;
+}
+
 export function lastFilledRow(rows: SheetRow[], ex: SessionExercise): SheetRow | undefined {
   const timed = isTimedExercise(ex);
   return [...rows].reverse().find((r) => rowHasData(r, timed));

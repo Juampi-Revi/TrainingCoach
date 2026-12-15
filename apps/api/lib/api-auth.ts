@@ -15,7 +15,7 @@ export function extractBearer(req: NextRequest): AuthResult {
     const user = verifyToken(token);
     return { ok: true, user };
   } catch {
-    return { ok: false, status: 401, message: "Invalid or expired token" };
+    return { ok: false, status: 401, message: "Sesión vencida" };
   }
 }
 

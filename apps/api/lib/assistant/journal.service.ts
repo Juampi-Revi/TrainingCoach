@@ -540,6 +540,7 @@ export async function briefing(userId: string): Promise<string> {
     `Fecha local: ${isoDate}`,
     `Pendiente de borrar: ${payload?.mealId ?? "ninguno"}`,
     mealLines.length ? mealLines.join("\n") : "Comidas: ninguna",
+    `Hoy: ${snapshot.consumed.kcal} kcal y ${snapshot.consumed.proteinG} g proteína. Faltan ${snapshot.remaining.kcal ?? "sin objetivo"} kcal y ${snapshot.remaining.proteinG ?? "sin objetivo"} g proteína. Objetivo ${snapshot.goals.kcal ?? "sin kcal"} / ${snapshot.goals.proteinG ?? "sin proteína"} g.`,
     `Bebidas: ${snapshot.drinks.map((d) => `${d.quantity} ${d.unit} ${d.displayName}`).join(", ") || "ninguna"}`,
     `Suplementos: ${snapshot.supplements.map((s) => `${s.name} id ${s.id} (${s.status ?? "pendiente"}, ${s.timeOfDay})`).join(", ") || "ninguno"}`,
     pendingSupplementsLine(snapshot.supplements),

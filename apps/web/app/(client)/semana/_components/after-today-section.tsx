@@ -5,25 +5,20 @@ import { Icon } from "@/components/ui";
 import { WeekWorkoutCard } from "./week-workout-card";
 import type { ClientWeekResponse } from "@regen/types";
 
-interface AfterTodaySectionProps {
-  pending: ClientWeekResponse["workouts"];
-  completed: ClientWeekResponse["workouts"];
-  workoutHref: (w: ClientWeekResponse["workouts"][number]) => string;
-}
-
 export function AfterTodaySection({
-  pending,
   completed,
   workoutHref,
-}: AfterTodaySectionProps) {
+}: {
+  completed: ClientWeekResponse["workouts"];
+  workoutHref: (w: ClientWeekResponse["workouts"][number]) => string;
+}) {
   const [open, setOpen] = useState(false);
-  const hasPending = pending.length > 0;
-  const hasCompleted = completed.length > 0;
-  const total = pending.length + completed.length;
+  if (completed.length === 0) return null;
 
   return (
     <div style={{ marginTop: 16 }}>
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
         style={{
           display: "flex",
@@ -41,10 +36,10 @@ export function AfterTodaySection({
         }}
       >
         <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <Icon name="calendar" size={15} color="var(--text-mute)" />
-          Después de hoy
+          <Icon name="check" size={15} color="var(--success)" />
+          Hechas
           <span style={{ fontSize: 11, color: "var(--text-mute)", fontWeight: 500 }}>
-            ({total} entreno{total !== 1 ? "s" : ""})
+            ({completed.length})
           </span>
         </span>
         <Icon name={open ? "chevUp" : "chevD"} size={16} color="var(--text-mute)" />
@@ -52,55 +47,19 @@ export function AfterTodaySection({
 
       {open && (
         <div style={{ marginTop: 8 }}>
-          {hasPending && (
-            <>
-              <div style={{ fontSize: 11, color: "var(--text-mute)", textTransform: "uppercase", letterSpacing: ".1em", fontWeight: 700, margin: "10px 0 8px" }}>
-                Pendientes
-              </div>
-              {pending.map((w) => (
-                <WeekWorkoutCard
-                  key={w.pwwId}
-                  href={workoutHref(w)}
-                  title={w.title}
-                  description={w.description}
-                  tags={w.tags}
-                  exerciseCount={w.exerciseCount}
-                  progressionNote={w.progressionNote}
-                  variant="pending"
-                />
-              ))}
-            </>
-          )}
-
-          {hasCompleted && (
-            <>
-              <div style={{ fontSize: 11, color: "var(--text-mute)", textTransform: "uppercase", letterSpacing: ".1em", fontWeight: 700, margin: "16px 0 8px" }}>
-                Hechas
-              </div>
-              {completed.map((w) => {
-                const s = w.session;
-                const isPartial = s?.status === "partial";
-
-                return (
-                  <WeekWorkoutCard
-                    key={w.pwwId}
-                    href={workoutHref(w)}
-                    title={w.title}
-                    description={w.description}
-                    tags={w.tags}
-                    exerciseCount={w.exerciseCount}
-                    progressionNote={w.progressionNote}
-                    variant="completed"
-                    badge={
-                      isPartial && s?.setsCount != null && s?.targetSetsCount != null
-                        ? { text: `Parcial ${s.setsCount}/${s.targetSetsCount}`, tone: "warn" }
-                        : { text: "Lista", tone: "success" }
-                    }
-                  />
-                );
-              })}
-            </>
-          )}
+          {completed.map((w) => (
+            <WeekWorkoutCard
+              key={w.pwwId}
+              href={workoutHref(w)}
+              title={w.title}
+              description={w.description}
+              tags={w.tags}
+              exerciseCount={w.exerciseCount}
+              progressionNote={w.progressionNote}
+              variant="completed"
+              badge={{ text: "Lista", tone: "success" }}
+            />
+          ))}
         </div>
       )}
     </div>

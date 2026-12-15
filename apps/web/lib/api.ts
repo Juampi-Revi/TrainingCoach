@@ -11,13 +11,15 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    public details?: unknown,
+    public code?: string,
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
 
-type ApiJson<T> = { ok?: boolean; data?: T; error?: string; details?: unknown };
+type ApiJson<T> = { ok?: boolean; data?: T; error?: string; details?: unknown; code?: string };
 
 async function parseApiResponse<T>(res: Response): Promise<T> {
   let json: ApiJson<T> | null = null;
@@ -28,11 +30,7 @@ async function parseApiResponse<T>(res: Response): Promise<T> {
   }
 
   if (!res.ok || !json?.ok) {
-    const error = new ApiError(json?.error ?? "Request failed", res.status);
-    if (json?.details) {
-      (error as Error & { details?: unknown }).details = json.details;
-    }
-    throw error;
+    throw new ApiError(json?.error ?? "Request failed", res.status, json?.details, json?.code);
   }
 
   return json.data as T;

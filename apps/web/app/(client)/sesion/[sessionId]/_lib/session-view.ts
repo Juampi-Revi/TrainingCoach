@@ -16,8 +16,48 @@ export function nextSupersetIndex(
 
 export function isExerciseLogged(exercise: SessionExercise): boolean {
   if (exercise.block?.type === "warmup" || exercise.block?.type === "cooldown") return true;
+  if (exercise.block?.type === "intervals") return exercise.sets.length > 0;
   if (exercise.target?.durationSeconds && !exercise.target.sets) return exercise.sets.length > 0;
   return exercise.sets.length >= (exercise.target?.sets ?? 3);
+}
+
+export function canFinishSessionAfterBlock(session: SessionDetail, blockId: string): boolean {
+  const { requiredExercises } = sessionWorkSplit(session);
+  if (requiredExercises.length === 0) return false;
+  return requiredExercises.every((exercise) => exercise.block?.id === blockId || isExerciseLogged(exercise));
+}
+
+export function wouldCompleteAfterLogging(
+  session: SessionDetail,
+  exerciseId: string,
+  nextSetCount: number,
+): boolean {
+  const projected: SessionDetail = {
+    ...session,
+    exercises: session.exercises.map((exercise) => {
+      if (exercise.id !== exerciseId) return exercise;
+      const count = Math.max(exercise.sets.length, nextSetCount);
+      if (count <= exercise.sets.length) return exercise;
+      return {
+        ...exercise,
+        sets: [
+          ...exercise.sets,
+          ...Array.from({ length: count - exercise.sets.length }, (_, index) => ({
+            id: `pending-${exercise.id}-${index}`,
+            setNumber: exercise.sets.length + index + 1,
+            reps: null,
+            durationSeconds: null,
+            weight: null,
+            rpe: null,
+            rir: null,
+            notes: null,
+          })),
+        ],
+      };
+    }),
+  };
+  const { requiredExercises, completedExs } = sessionWorkSplit(projected);
+  return requiredExercises.length > 0 && completedExs === requiredExercises.length;
 }
 
 export function sessionWorkSplit(session: SessionDetail) {

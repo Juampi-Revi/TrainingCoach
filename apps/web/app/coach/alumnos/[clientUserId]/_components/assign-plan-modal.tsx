@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useAuth } from "@/lib/auth";
-import { Button } from "@/components/ui";
-
-interface PlanOption { id: string; title: string; weeksCount: number }
+import { useRouter } from "next/navigation";
+import { useToast } from "@/lib/toast";
+import { Button, StateBlock } from "@/components/ui";
+import { useAssignPlan } from "../_hooks/use-assign-plan";
+import "./_assign-plan.css";
 
 export function AssignPlanModal({
   clientUserId,
@@ -17,91 +17,80 @@ export function AssignPlanModal({
   onClose: () => void;
   onAssigned: (planId: string, planTitle: string, weeksCount: number) => void;
 }) {
-  const { api } = useAuth();
-  const [plans, setPlans] = useState<PlanOption[]>([]);
-  const [selected, setSelected] = useState(currentPlanId ?? "");
-  const [startDate, setStartDate] = useState(new Date().toISOString().slice(0, 10));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const toast = useToast();
+  const { plans, loading, error, savingId, assign } = useAssignPlan(clientUserId);
 
-  useEffect(() => {
-    api.get<{ id: string; title: string; weeksCount: number }[]>("/coach/plans")
-      .then(setPlans)
-      .catch(console.error);
-  }, [api]);
-
-  async function handleAssign() {
-    if (!selected) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await api.post(`/coach/clients/${clientUserId}`, { planId: selected, startDate });
-      const plan = plans.find((p) => p.id === selected)!;
-      onAssigned(selected, plan.title, plan.weeksCount);
+  async function handleAssign(planId: string, title: string, weeksCount: number) {
+    if (planId === currentPlanId) {
       onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error al asignar");
-    } finally {
-      setSaving(false);
+      return;
+    }
+    try {
+      await assign(planId);
+      onAssigned(planId, title, weeksCount);
+      onClose();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "No se pudo asignar");
     }
   }
 
   return (
-    <div
-      style={{
-        position: "fixed", inset: 0, background: "rgba(0,0,0,.6)",
-        display: "flex", alignItems: "center", justifyContent: "center",
-        zIndex: 1000, padding: "0 16px",
-      }}
-      onClick={onClose}
-    >
+    <div className="assign-backdrop" onClick={onClose} role="presentation">
       <div
+        className="assign-sheet"
+        role="dialog"
+        aria-labelledby="assign-plan-title"
         onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "100%", maxWidth: 440,
-          background: "var(--bg-1)", border: "1px solid var(--line)",
-          borderRadius: 16, padding: 28,
-        }}
       >
-        <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-.02em", marginBottom: 20 }}>
-          Asignar plan
+        <div>
+          <h1 id="assign-plan-title">¿Qué plan?</h1>
+          <p>Un tap y queda asignado desde hoy.</p>
         </div>
-
-        <div style={{ marginBottom: 14 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, color: "var(--text-mute)", display: "block", marginBottom: 6 }}>Plan</label>
-          <div style={{ padding: "0 12px", height: 44, background: "var(--bg-2)", border: "1px solid var(--line-2)", borderRadius: 10, display: "flex", alignItems: "center" }}>
-            <select
-              value={selected}
-              onChange={(e) => setSelected(e.target.value)}
-              style={{ flex: 1, background: "transparent", border: "none", outline: "none", fontFamily: "var(--font-sans)", fontSize: 14, color: selected ? "var(--text)" : "var(--text-mute)" }}
-            >
-              <option value="">Seleccionar plan…</option>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>{p.title} · {p.weeksCount} sem</option>
-              ))}
-            </select>
+        {error && <div className="assign-error">{error}</div>}
+        {loading && plans.length === 0 && <StateBlock kind="loading" title="Cargando planes…" />}
+        {!loading && plans.length === 0 && !error && (
+          <StateBlock kind="empty" title="Todavía no hay planes" body="Creá un plan y volvé a asignarlo acá." />
+        )}
+        {plans.length > 0 && (
+          <div className="assign-plans">
+            {plans.map((plan) => (
+              <button
+                key={plan.id}
+                type="button"
+                className={`assign-plan${plan.id === currentPlanId ? " is-on" : ""}`}
+                disabled={savingId !== null}
+                onClick={() => {
+                  void handleAssign(plan.id, plan.title, plan.weeksCount);
+                }}
+              >
+                <span className="assign-plan-title">{plan.title}</span>
+                <span className="assign-plan-meta">
+                  {plan.id === currentPlanId
+                    ? "Actual"
+                    : savingId === plan.id
+                      ? "Asignando…"
+                      : `${plan.weeksCount} sem`}
+                </span>
+              </button>
+            ))}
           </div>
-        </div>
-
-        <div style={{ marginBottom: 20 }}>
-          <label style={{ fontSize: 12, fontWeight: 600, color: "var(--text-mute)", display: "block", marginBottom: 6 }}>Fecha de inicio</label>
-          <div style={{ padding: "0 12px", height: 44, background: "var(--bg-2)", border: "1px solid var(--line-2)", borderRadius: 10, display: "flex", alignItems: "center" }}>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              style={{ flex: 1, background: "transparent", border: "none", outline: "none", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--text)" }}
-            />
-          </div>
-        </div>
-
-        {error && <div style={{ fontSize: 12, color: "var(--danger)", marginBottom: 14 }}>{error}</div>}
-
-        <div style={{ display: "flex", gap: 8 }}>
-          <Button variant="secondary" onClick={onClose} disabled={saving} style={{ flex: 1 }}>Cancelar</Button>
-          <Button onClick={handleAssign} disabled={saving || !selected} style={{ flex: 1 }}>
-            {saving ? "Asignando…" : "Asignar"}
+        )}
+        <div className="assign-actions">
+          <Button variant="secondary" onClick={onClose} disabled={savingId !== null} style={{ flex: 1 }}>
+            Cancelar
           </Button>
+          {plans.length === 0 && !loading && (
+            <Button
+              style={{ flex: 1 }}
+              onClick={() => {
+                onClose();
+                router.push("/coach/planes");
+              }}
+            >
+              Ir a planes
+            </Button>
+          )}
         </div>
       </div>
     </div>

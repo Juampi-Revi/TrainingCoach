@@ -6,6 +6,13 @@ import type { AssistantCard, AssistantChatMessage, AssistantDay, AssistantNote }
 import { amount, whenLabel } from "../_lib/format";
 import { ChatCards } from "./chat-cards";
 
+const STARTERS = [
+  "Ideas para cenar liviano",
+  "Cómo bajar la hinchazón",
+  "Con qué reemplazo el pan",
+  "Comí pechuga, arroz y brócoli",
+];
+
 export function ChatThread({
   day,
   notes,
@@ -69,9 +76,18 @@ export function ChatThread({
 
       <div className="asistente-thread">
         {messages.length === 0 && !busy ? (
-          <p className="asistente-empty">
-            Contame qué comiste, mandá una foto o un audio, o pedime opciones. Si tomás suplementos, también los marco.
-          </p>
+          <div className="asistente-empty-wrap">
+            <p className="asistente-empty">
+              Contame qué comiste, pedime ideas para el día, cómo bajar hinchazón o con qué reemplazar un alimento.
+            </p>
+            <div className="asistente-chips">
+              {STARTERS.map((text) => (
+                <button key={text} type="button" onClick={() => onPick(text)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : messages.map((message) => (
           <div key={message.id} className={`asistente-turn ${message.role}`}>
             {message.image ? (

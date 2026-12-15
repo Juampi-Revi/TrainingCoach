@@ -8,6 +8,7 @@ import { useToast } from "@/lib/toast";
 import { Avatar, Icon } from "@/components/ui";
 import { DesktopShell } from "@/components/layout/desktop-shell";
 import { CoachNotificationSettingsCard } from "../notificaciones/_components/coach-notification-settings-card";
+import { AssistantSettingsCard } from "./_components/assistant-settings-card";
 
 export default function SettingsPage() {
   const { user, api, refreshUser, logout } = useAuth();
@@ -167,6 +168,11 @@ export default function SettingsPage() {
               </button>
             </div>
           </div>
+        </div>
+
+        <div className="cuenta-section">
+          <div className="section-label">Asistente de nutrición</div>
+          <AssistantSettingsCard api={api} />
         </div>
 
         <div className="cuenta-section">
