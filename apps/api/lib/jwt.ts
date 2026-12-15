@@ -1,12 +1,13 @@
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import { runtimeEnv } from "@/lib/assistant/runtime-env";
 
 const EXPIRES_IN = "15m";        // Access token: short-lived
 const REFRESH_EXPIRES_IN = "7d"; // Refresh token: longer-lived
 const TWO_FACTOR_EXPIRES_IN = "5m";
 
 function getSecret(): string {
-  const secret = process.env.JWT_SECRET;
+  const secret = runtimeEnv("JWT_SECRET");
   if (!secret) throw new Error("JWT_SECRET environment variable is required but not set");
   return secret;
 }
