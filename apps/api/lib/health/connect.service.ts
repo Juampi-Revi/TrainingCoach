@@ -21,7 +21,7 @@ const PROVIDER_CARDS: Array<{
   {
     id: "google_health",
     name: "Google Health",
-    description: "Fitbit, Pixel Watch y Health Connect: pasos y sueño",
+    description: "Fitbit, Pixel Watch, Health Connect. Amazfit/Zepp en Android si comparte con Health Connect",
     icon: "activity",
     dataTypes: ["steps", "sleep", "heart_rate", "calories", "distance"],
   },
@@ -35,7 +35,7 @@ const PROVIDER_CARDS: Array<{
   {
     id: "strava",
     name: "Strava",
-    description: "Entrenamientos (corridas, bici, etc.). No trae sueño",
+    description: "Entrenamientos (corridas, bici). Amazfit puede exportar corridas a Strava",
     icon: "activity",
     dataTypes: ["activities", "calories", "distance"],
   },
@@ -86,7 +86,11 @@ export async function listProviderStatus(userId: string) {
   });
 }
 
-export async function startProviderConnect(userId: string, providerRaw: string): Promise<ConnectError | ConnectOk> {
+export async function startProviderConnect(
+  userId: string,
+  providerRaw: string,
+  req?: Request,
+): Promise<ConnectError | ConnectOk> {
   const providerId = asProviderId(providerRaw);
   if (!providerId) return connectError("Proveedor no soportado");
 
@@ -97,8 +101,8 @@ export async function startProviderConnect(userId: string, providerRaw: string):
   }
 
   const codeVerifier = providerId === "garmin" ? generatePkceVerifier() : undefined;
-  const state = createHealthOauthState(userId, providerId, { codeVerifier });
-  const redirectUri = `${getApiBaseUrl()}/api/v1/client/sync/${PROVIDER_PATH[providerId]}/callback`;
+  const redirectUri = `${getApiBaseUrl(req)}/api/v1/client/sync/${PROVIDER_PATH[providerId]}/callback`;
+  const state = createHealthOauthState(userId, providerId, { codeVerifier, redirectUri });
 
   await prisma.healthProviderConnection.upsert({
     where: { userId_provider: { userId, provider: providerId } },

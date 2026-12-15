@@ -263,17 +263,15 @@ export default function SessionInProgressPage() {
         />
       )}
 
-      {!hasMedia && ex && (
+      {ex && (
         <div style={{ padding: "8px 16px 0", display: "flex", gap: 6, alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", gap: 6 }}>
-            {(ex.alternatives?.length ?? 0) > 0 && (
-              <button onClick={() => setSwapOpen(true)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 8, border: "1px solid var(--line-2)", background: "transparent", color: "var(--text-mute)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
-                <Icon name="repeat" size={12} color="var(--text-mute)" />
-                Alternativas
-              </button>
-            )}
-            {ex.exercise.youtubeUrl && (
-              <a href={ex.exercise.youtubeUrl} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 8, border: "1px solid rgba(255,0,0,.4)", background: "transparent", color: "#ff4444", fontSize: 12, fontWeight: 600, cursor: "pointer", textDecoration: "none" }}>
+            <button onClick={() => setSwapOpen(true)} style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 8, border: "1px solid var(--line-2)", background: "transparent", color: "var(--text-mute)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+              <Icon name="repeat" size={12} color="var(--text-mute)" />
+              Reemplazar
+            </button>
+            {!hasMedia && ex.exercise.youtubeUrl && (
+              <a href={ex.exercise.youtubeUrl} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 4, padding: "4px 10px", borderRadius: 8, border: "1px solid color-mix(in srgb, var(--danger) 40%, transparent)", background: "transparent", color: "var(--danger)", fontSize: 12, fontWeight: 600, cursor: "pointer", textDecoration: "none" }}>
                 ▶ YouTube
               </a>
             )}

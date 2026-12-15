@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
       return loginError(sp.get("error_description") || oauthError || "No se pudo entrar con Google");
     }
 
-    const { clientId, clientSecret, redirectUri, configured } = getGoogleLoginConfig();
+    const { clientId, clientSecret, redirectUri, configured } = getGoogleLoginConfig(req);
     if (!configured) return loginError("Google OAuth no configurado");
 
     let tokenRes: Response;
@@ -52,7 +52,10 @@ export async function GET(req: NextRequest) {
       const detail = typeof tokenData === "object" && tokenData && "error" in tokenData
         ? String((tokenData as { error?: unknown }).error)
         : "";
-      console.error("[google] token exchange failed", tokenRes.status, detail);
+      console.error("[google] token exchange failed", tokenRes.status, detail, redirectUri);
+      if (detail === "redirect_uri_mismatch") return loginError("redirect_uri_mismatch");
+      if (detail === "invalid_grant") return loginError("invalid_grant");
+      if (detail === "invalid_client") return loginError("invalid_client");
       return loginError("Token inválido de Google");
     }
 

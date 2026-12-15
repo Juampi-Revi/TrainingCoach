@@ -7,11 +7,13 @@ describe("google oauth config", () => {
   const originalSecret = process.env.GOOGLE_CLIENT_SECRET;
   const originalApi = process.env.API_BASE_URL;
   const originalNextAuth = process.env.NEXTAUTH_URL;
+  const originalRedirect = process.env.GOOGLE_REDIRECT_URI;
 
   beforeEach(() => {
     delete process.env.GOOGLE_CLIENT_ID;
     delete process.env.GOOGLE_CLIENT_SECRET;
     delete process.env.API_BASE_URL;
+    delete process.env.GOOGLE_REDIRECT_URI;
     process.env.NEXTAUTH_URL = "http://localhost:3003";
   });
 
@@ -24,6 +26,8 @@ describe("google oauth config", () => {
     else process.env.API_BASE_URL = originalApi;
     if (originalNextAuth === undefined) delete process.env.NEXTAUTH_URL;
     else process.env.NEXTAUTH_URL = originalNextAuth;
+    if (originalRedirect === undefined) delete process.env.GOOGLE_REDIRECT_URI;
+    else process.env.GOOGLE_REDIRECT_URI = originalRedirect;
   });
 
   it("is not configured without both keys", () => {
@@ -39,6 +43,16 @@ describe("google oauth config", () => {
     expect(url.searchParams.get("redirect_uri")).toBe("http://localhost:3003/api/v1/auth/google/callback");
     expect(url.searchParams.get("prompt")).toBe("select_account");
     expect(url.searchParams.get("state")).toBe("invite-token");
+  });
+
+  it("uses GOOGLE_REDIRECT_URI when set", () => {
+    process.env.GOOGLE_CLIENT_ID = "id.apps.googleusercontent.com";
+    process.env.GOOGLE_CLIENT_SECRET = "secret";
+    process.env.GOOGLE_REDIRECT_URI = "https://api.yourcoachfit.com/api/v1/auth/google/callback";
+    expect(getGoogleLoginConfig().redirectUri).toBe(
+      "https://api.yourcoachfit.com/api/v1/auth/google/callback",
+    );
+    delete process.env.GOOGLE_REDIRECT_URI;
   });
 });
 

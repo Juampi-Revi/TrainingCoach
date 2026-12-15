@@ -41,3 +41,7 @@ export function requireRole(
   }
   return auth;
 }
+
+export function requireWearableUser(req: NextRequest): AuthResult {
+  return requireRole(req, ["client", "coach"]);
+}

@@ -1,23 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
-import { completeHealthOauth, oauthFailedQuery } from "@/lib/health/complete-oauth.service";
-import { getWebBaseUrl } from "@/lib/public-urls";
-
-function wearableRedirect(query: string) {
-  return NextResponse.redirect(`${getWebBaseUrl()}/cuenta/wearable?${query}`);
-}
+import { NextRequest } from "next/server";
+import { handleHealthOauthCallback } from "@/lib/health/complete-oauth.service";
 
 export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const query = await completeHealthOauth(
-      "strava",
-      searchParams.get("code"),
-      searchParams.get("state"),
-      searchParams.get("error"),
-    );
-    return wearableRedirect(query);
-  } catch (err) {
-    console.error("[Strava OAuth Error]", err);
-    return wearableRedirect(oauthFailedQuery("strava"));
-  }
+  return handleHealthOauthCallback(req, "strava");
 }

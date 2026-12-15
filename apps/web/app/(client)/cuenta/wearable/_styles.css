@@ -287,6 +287,87 @@
   color: var(--danger);
 }
 
+.amazfit-guide {
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.amazfit-guide-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.amazfit-guide-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--lime) 12%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.amazfit-guide-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.amazfit-guide-copy,
+.amazfit-guide-warn {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+
+.amazfit-guide-steps {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-mute);
+  line-height: 1.7;
+}
+
+.amazfit-guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.amazfit-guide-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--lime);
+  color: var(--text-on-accent);
+  cursor: pointer;
+}
+
+.amazfit-guide-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.amazfit-guide-btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.amazfit-guide-warn {
+  margin-top: 10px;
+  color: var(--warn);
+}
+
 .info-card {
   display: flex;
   gap: 16px;

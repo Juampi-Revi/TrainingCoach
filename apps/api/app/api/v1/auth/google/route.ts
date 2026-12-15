@@ -5,12 +5,14 @@ import { getGoogleLoginConfig, googleLoginAuthorizeUrl } from "@/lib/auth/google
 
 export async function GET(req: NextRequest) {
   return withHandler(async () => {
-    if (!getGoogleLoginConfig().configured) {
+    const config = getGoogleLoginConfig(req);
+    if (!config.configured) {
       const login = new URL("/login", getWebBaseUrl());
       login.searchParams.set("error", "Google OAuth no configurado");
       return Response.redirect(login.toString());
     }
 
-    return Response.redirect(googleLoginAuthorizeUrl(req.nextUrl.searchParams.get("invite")));
+    console.info("[google] authorize redirect_uri", config.redirectUri);
+    return Response.redirect(googleLoginAuthorizeUrl(req.nextUrl.searchParams.get("invite"), req));
   });
 }

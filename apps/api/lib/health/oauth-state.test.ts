@@ -38,6 +38,17 @@ describe("health oauth state", () => {
     });
   });
 
+  it("round-trips the OAuth redirect URI", () => {
+    const state = createHealthOauthState("user-123", "google_health", {
+      redirectUri: "https://api.yourcoachfit.com/api/v1/client/sync/google-health/callback",
+    });
+    expect(verifyHealthOauthState(state, "google_health")).toEqual({
+      userId: "user-123",
+      provider: "google_health",
+      redirectUri: "https://api.yourcoachfit.com/api/v1/client/sync/google-health/callback",
+    });
+  });
+
   it("rejects a state for a different provider", () => {
     const state = createHealthOauthState("user-123", "google_health");
 

@@ -1,12 +1,12 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/api-auth";
+import { requireWearableUser } from "@/lib/api-auth";
 import { ok, unauthorized, err, withHandler } from "@/lib/api-response";
 
 // GET - Obtener entradas de salud en un rango de fechas
 export async function GET(req: NextRequest) {
   return withHandler(async () => {
-    const auth = requireRole(req, "client");
+    const auth = requireWearableUser(req);
     if (!auth.ok) return unauthorized(auth.message);
 
     const { searchParams } = new URL(req.url);
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
 // POST - Crear o actualizar entrada de salud del día
 export async function POST(req: NextRequest) {
   return withHandler(async () => {
-    const auth = requireRole(req, "client");
+    const auth = requireWearableUser(req);
     if (!auth.ok) return unauthorized(auth.message);
 
     const body = await req.json();

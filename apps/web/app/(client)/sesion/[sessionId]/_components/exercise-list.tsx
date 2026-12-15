@@ -182,7 +182,7 @@ export function ExerciseList({
                           </span>
                           {done && !isInterval && <Icon name="check" size={13} color="var(--success)" />}
                         </button>
-                        {e.alternatives.length > 0 && onSwapEx && (
+                        {onSwapEx && (
                           <div style={{ padding: "0 12px 8px", paddingLeft: isSuperset ? 14 : 12, borderBottom: isLast ? "none" : "1px solid var(--line)" }}>
                             <ExerciseAltChips alternatives={e.alternatives} onOpen={() => onSwapEx(realIdx)} />
                           </div>

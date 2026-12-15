@@ -1,6 +1,7 @@
+import { NextRequest, NextResponse } from "next/server";
 import type { HealthProviderId } from "@regen/types";
 import { prisma } from "@/lib/prisma";
-import { getApiBaseUrl } from "@/lib/public-urls";
+import { getApiBaseUrl, getWebBaseUrl } from "@/lib/public-urls";
 import { getProvider } from "./registry";
 import { verifyHealthOauthState } from "./oauth-state";
 import { syncUserProvider } from "./sync-engine";
@@ -27,11 +28,40 @@ export function oauthFailedQuery(providerId: HealthProviderId): string {
   return `error=${FAILED[providerId]}`;
 }
 
+export async function wearableResultUrl(query: string, userId?: string | null) {
+  let path = "/cuenta/wearable";
+  if (userId) {
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    if (user?.role === "coach" || user?.role === "gym") path = "/coach/settings/wearable";
+  }
+  return `${getWebBaseUrl()}${path}?${query}`;
+}
+
+export async function handleHealthOauthCallback(req: NextRequest, providerId: HealthProviderId) {
+  const { searchParams } = new URL(req.url);
+  const state = searchParams.get("state");
+  const parsed = verifyHealthOauthState(state, providerId);
+  try {
+    const query = await completeHealthOauth(
+      providerId,
+      searchParams.get("code"),
+      state,
+      searchParams.get("error"),
+      req,
+    );
+    return NextResponse.redirect(await wearableResultUrl(query, parsed?.userId));
+  } catch (err) {
+    console.error(`[${providerId} OAuth Error]`, err);
+    return NextResponse.redirect(await wearableResultUrl(oauthFailedQuery(providerId), parsed?.userId));
+  }
+}
+
 export async function completeHealthOauth(
   providerId: HealthProviderId,
   code: string | null,
   state: string | null,
   error: string | null,
+  req?: Request,
 ): Promise<string> {
   if (error || !code) return `error=${DENIED[providerId]}`;
 
@@ -41,7 +71,9 @@ export async function completeHealthOauth(
   const provider = getProvider(providerId);
   if (!provider) return "error=provider_not_found";
 
-  const redirectUri = `${getApiBaseUrl()}/api/v1/client/sync/${PATH[providerId]}/callback`;
+  const redirectUri =
+    oauthState.redirectUri ||
+    `${getApiBaseUrl(req)}/api/v1/client/sync/${PATH[providerId]}/callback`;
   const tokens = await provider.exchangeCode(code, redirectUri, {
     codeVerifier: oauthState.codeVerifier,
   });

@@ -8,6 +8,7 @@ interface HealthOauthStatePayload {
   provider: HealthProviderId;
   expiresAt: number;
   codeVerifier?: string;
+  redirectUri?: string;
 }
 
 function getOauthStateSecret(): string {
@@ -37,13 +38,14 @@ function signPayload(payload: string): string {
 export function createHealthOauthState(
   userId: string,
   provider: HealthProviderId,
-  extra?: { codeVerifier?: string },
+  extra?: { codeVerifier?: string; redirectUri?: string },
 ): string {
   const payload = JSON.stringify({
     userId,
     provider,
     expiresAt: Date.now() + OAUTH_STATE_TTL_MS,
     ...(extra?.codeVerifier ? { codeVerifier: extra.codeVerifier } : {}),
+    ...(extra?.redirectUri ? { redirectUri: extra.redirectUri } : {}),
   } satisfies HealthOauthStatePayload);
   const encodedPayload = toBase64Url(payload);
   const signature = signPayload(encodedPayload);
@@ -53,7 +55,7 @@ export function createHealthOauthState(
 export function verifyHealthOauthState(
   state: string | null | undefined,
   expectedProvider: HealthProviderId,
-): { userId: string; provider: HealthProviderId; codeVerifier?: string } | null {
+): { userId: string; provider: HealthProviderId; codeVerifier?: string; redirectUri?: string } | null {
   if (!state) return null;
 
   const [encodedPayload, signature] = state.split(".");
@@ -75,5 +77,6 @@ export function verifyHealthOauthState(
     userId: payload.userId,
     provider: payload.provider,
     ...(payload.codeVerifier ? { codeVerifier: payload.codeVerifier } : {}),
+    ...(payload.redirectUri ? { redirectUri: payload.redirectUri } : {}),
   };
 }

@@ -262,6 +262,22 @@ export interface SessionExercise {
   sets: WorkoutSet[];
 }
 
+export type GymEquipmentProfile = "free_weights" | "machines" | "bodyweight" | "cable" | "bands";
+
+export interface ExerciseSwapSuggestion {
+  exerciseId: string;
+  name: string;
+  primaryMuscle: string | null;
+  equipment: string | null;
+  reason: string;
+}
+
+export interface ExerciseSwapSuggestionsResponse {
+  gym: GymEquipmentProfile;
+  current: { id: string; name: string; equipment: string | null; primaryMuscle: string | null };
+  suggestions: ExerciseSwapSuggestion[];
+}
+
 export interface SessionDetail {
   id: string;
   status: SessionStatus;
