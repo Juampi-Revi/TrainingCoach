@@ -54,7 +54,18 @@ export default function CuentaPage() {
             </div>
             <Icon name="chevR" size={18} color="var(--text-dim)" />
           </div>
-          <div className="card-cuenta-row" onClick={() => router.push("/cuenta/wearable")}>
+          <div
+            className="card-cuenta-row"
+            role="link"
+            tabIndex={0}
+            onClick={() => router.push("/cuenta/wearable")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                router.push("/cuenta/wearable");
+              }
+            }}
+          >
             <div className="card-cuenta-left">
               <Icon name="watch" size={20} color="var(--lime)" />
               <span>Reloj y salud</span>
