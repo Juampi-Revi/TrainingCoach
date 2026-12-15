@@ -2,7 +2,7 @@ import { toolInputs, type ToolName } from "./tools";
 import type { LanguageModel, ModelRequest, ModelTurn, ToolCall } from "./run-turn";
 
 const DESCRIPTIONS: Record<ToolName, string> = {
-  search_foods: "Busca todos los alimentos en una sola llamada, hasta 12 queries. Si pidió ideas sin nombrar comida, usá la canasta saludable del prompt. Nunca una llamada por alimento.",
+  search_foods: "Busca todos los alimentos detectados en una sola llamada. Mandá queries con cada nombre. Nunca la llames una vez por alimento.",
   log_meal: "Guarda una comida. El servidor calcula los nutrientes.",
   get_day_summary: "Totales ya calculados del día.",
   list_meals: "Comidas guardadas del día, con ids.",
@@ -16,7 +16,7 @@ const DESCRIPTIONS: Record<ToolName, string> = {
   add_note: "Guarda un apunte con el texto de la persona. Si dijo hora, remindLocal usa la fecha local.",
   list_notes: "Apuntes abiertos de esta cuenta.",
   log_drink: "Guarda lo que la persona tomó. El servidor calcula mililitros y calorías.",
-  suggest_meals: "Calcula hasta 3 platos con foodId ya buscados: ideas, hinchazón o más tarde. No los guarda.",
+  suggest_meals: "Calcula hasta 3 platos con alimentos ya buscados, también para más tarde. No los guarda.",
   log_plate: "Guarda o reemplaza un plato mixto. Mandá todos los alimentos juntos. Si corrige la última comida, replaceLast true con el plato completo. 2 huevos: query huevo y quantity 2. El servidor busca y calcula. No uses search_foods ni log_meal.",
   review_last_meal: "Última comida con macros y remaining. No lo llames si log_plate ya trajo remaining.",
   get_account: "Devuelve el cuerpo, la dieta con sus macros, los suplementos y los recordatorios configurados.",
@@ -97,7 +97,7 @@ export class FallbackModel implements LanguageModel {
     return {
       type: "message",
       usage: emptyUsage(),
-      text: "El asistente de nutrición no está conectado al modelo. Pedile a tu coach que cargue la API key en Ajustes, o pedime el resumen del día.",
+      text: "El asistente de nutrición no está conectado al modelo. Configurá OPENAI_API_KEY o pedime el resumen del día.",
     };
   }
 }

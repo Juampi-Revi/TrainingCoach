@@ -8,11 +8,9 @@ import type { TemplateSummary } from "./types";
 export function TemplatePicker({
   onSelect,
   onClose,
-  onCreateNow,
 }: {
   onSelect: (t: TemplateSummary) => void;
   onClose: () => void;
-  onCreateNow?: () => void;
 }) {
   const { api } = useAuth();
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
@@ -96,16 +94,6 @@ export function TemplatePicker({
           </div>
         </div>
         <div style={{ overflowY: "auto", flex: 1 }}>
-          {onCreateNow && (
-            <button
-              type="button"
-              className="template-picker-create"
-              onClick={onCreateNow}
-            >
-              <span className="template-picker-create-title">Crear ahora</span>
-              <span className="template-picker-create-sub">Armar este entreno en el asistente</span>
-            </button>
-          )}
           {loading ? (
             <div style={{ padding: 24, textAlign: "center", color: "var(--text-mute)", fontSize: 13 }}>
               Cargando…

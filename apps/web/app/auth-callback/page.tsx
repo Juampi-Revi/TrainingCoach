@@ -1,49 +1,43 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useAuth } from "@/lib/auth";
-import { homePathForRole, roleFromAccessToken } from "@/lib/home-path";
+import { Suspense, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 
-export default function AuthCallbackPage() {
-  const { acceptSession } = useAuth();
-  const ran = useRef(false);
+function CallbackHandler() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
 
   useEffect(() => {
-    if (ran.current) return;
-    ran.current = true;
-
-    const params = new URLSearchParams(window.location.search);
-    const error = params.get("error");
-    const token = params.get("token");
-    const refreshToken = params.get("refreshToken");
+    const token = searchParams.get("token");
+    const refreshToken = searchParams.get("refreshToken");
+    const error = searchParams.get("error");
 
     if (error) {
-      window.location.replace(`/login?error=${encodeURIComponent(error)}`);
+      router.replace(`/login?error=${encodeURIComponent(error)}`);
       return;
     }
 
-    if (!token) {
-      window.location.replace("/login");
+    if (token) {
+      try {
+        localStorage.setItem("regen_token", token);
+        if (refreshToken) {
+          localStorage.setItem("regen_refresh_token", refreshToken);
+        }
+      } catch {}
+      router.replace("/semana");
       return;
     }
 
-    acceptSession(token, refreshToken);
-    window.location.replace(homePathForRole(roleFromAccessToken(token)));
-  }, [acceptSession]);
+    router.replace("/login");
+  }, [searchParams, router]);
 
+  return null;
+}
+
+export default function AuthCallbackPage() {
   return (
-    <div
-      style={{
-        minHeight: "100dvh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "var(--bg)",
-        color: "var(--text-mute)",
-        fontSize: 14,
-      }}
-    >
-      Entrando…
-    </div>
+    <Suspense>
+      <CallbackHandler />
+    </Suspense>
   );
 }

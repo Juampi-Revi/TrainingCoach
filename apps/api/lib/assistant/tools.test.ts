@@ -12,10 +12,10 @@ describe("searchQueriesFrom", () => {
     expect(searchQueriesFrom({ query: "papa" })).toEqual(["papa"]);
   });
 
-  it("dedupes and caps at 12", () => {
+  it("dedupes and caps at 8", () => {
     expect(searchQueriesFrom({
-      queries: ["Papa", "papa", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"],
-    })).toEqual(["Papa", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"]);
+      queries: ["Papa", "papa", "a", "b", "c", "d", "e", "f", "g", "h"],
+    })).toEqual(["Papa", "a", "b", "c", "d", "e", "f", "g"]);
   });
 });
 

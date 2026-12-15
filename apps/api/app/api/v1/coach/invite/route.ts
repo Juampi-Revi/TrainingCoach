@@ -4,7 +4,6 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api-auth";
 import { ok, unauthorized, err, withHandler } from "@/lib/api-response";
 import { sendInviteEmail } from "@/lib/email";
-import { getWebBaseUrl } from "@/lib/public-urls";
 
 export async function POST(req: NextRequest) {
   return withHandler(async () => {
@@ -39,9 +38,16 @@ export async function POST(req: NextRequest) {
     });
     const coachName = coachUser?.displayName ?? coachUser?.email ?? "Tu coach";
 
-    const inviteUrl = `${getWebBaseUrl()}/registro?invite=${token}`;
-    const emailResult = await sendInviteEmail({ to: email, coachName, inviteUrl });
+    const frontendUrl = process.env.FRONTEND_URL?.trim() || "http://localhost:3001";
+    const inviteUrl = `${frontendUrl}/registro?invite=${token}`;
 
-    return ok({ invited: email, expiresAt, emailSent: emailResult.sent }, 201);
+    sendInviteEmail({
+      to: email,
+      coachName,
+      appUrl: inviteUrl,
+      tempPassword: null,
+    }).catch(() => {});
+
+    return ok({ invited: email, expiresAt }, 201);
   });
 }

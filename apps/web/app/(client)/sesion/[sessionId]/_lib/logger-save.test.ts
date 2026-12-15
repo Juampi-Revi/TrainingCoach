@@ -3,7 +3,6 @@ import type { SessionExercise } from "@regen/types";
 import type { SheetRow } from "../_components/_types";
 import {
   autofillNextRow,
-  filledSetCount,
   isTimedExercise,
   rowHasData,
   setPayloadFromRow,
@@ -79,17 +78,6 @@ describe("autofillNextRow", () => {
       kgPlaceholder: "60",
       effortPlaceholder: "8",
     });
-  });
-});
-
-describe("filledSetCount", () => {
-  it("counts rows with logged data", () => {
-    const rows: SheetRow[] = [
-      { setNumber: 1, reps: "8", duration: "", kg: "60", effort: "8", isSaved: true },
-      { setNumber: 2, reps: "8", duration: "", kg: "60", effort: "", isDirty: true },
-      { setNumber: 3, reps: "", duration: "", kg: "", effort: "" },
-    ];
-    expect(filledSetCount(rows, false)).toBe(2);
   });
 });
 

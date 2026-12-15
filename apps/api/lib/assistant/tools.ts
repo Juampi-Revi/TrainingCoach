@@ -13,7 +13,7 @@ const per100gSchema = z.strictObject({
 });
 
 export const searchFoodsInput = z.strictObject({
-  queries: z.array(z.string().trim().min(1).max(80)).min(1).max(12),
+  queries: z.array(z.string().trim().min(1).max(80)).min(1).max(8),
 });
 
 export function searchQueriesFrom(args: unknown): string[] {
@@ -32,7 +32,7 @@ export function searchQueriesFrom(args: unknown): string[] {
     if (!query || seen.has(key)) continue;
     seen.add(key);
     queries.push(query);
-    if (queries.length >= 12) break;
+    if (queries.length >= 8) break;
   }
   return queries;
 }

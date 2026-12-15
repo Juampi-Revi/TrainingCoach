@@ -39,7 +39,6 @@ export function PlanGrid({
   onCellChangeWorkout,
   onCellEditProgressionNote,
   onCellClear,
-  onCopyToNextWeek,
   onViewWorkout,
   onOpenLibrary,
   onMoveCell,
@@ -67,7 +66,6 @@ export function PlanGrid({
   onCellChangeWorkout: (weekIndex: number, dayIndex: number) => void;
   onCellEditProgressionNote: (weekIndex: number, dayIndex: number) => void;
   onCellClear: (weekIndex: number, dayIndex: number) => void;
-  onCopyToNextWeek: (weekIndex: number, dayIndex: number) => void;
   onViewWorkout: (templateId: string) => void;
   onOpenLibrary: (templateId: string) => void;
   onMoveCell: (fromWeekIndex: number, fromDayIndex: number, toWeekIndex: number, toDayIndex: number) => void;
@@ -183,7 +181,6 @@ export function PlanGrid({
                   onCellChangeWorkout={onCellChangeWorkout}
                   onCellEditProgressionNote={onCellEditProgressionNote}
                   onCellClear={onCellClear}
-                  onCopyToNextWeek={onCopyToNextWeek}
                   onViewWorkout={onViewWorkout}
                   onOpenLibrary={onOpenLibrary}
                   onMoveCell={onMoveCell}

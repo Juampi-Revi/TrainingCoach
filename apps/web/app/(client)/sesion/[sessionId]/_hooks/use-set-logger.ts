@@ -16,11 +16,13 @@ export function useSetLogger({
   enqueue,
   load,
   setCurrentExIdx,
-  onAllWorkLogged,
 }: {
-  sessionId: string; currentExIdx: number; session: SessionDetail | null;
+  sessionId: string;
+  currentExIdx: number;
+  session: SessionDetail | null;
   enqueue: (item: { wseId: string; setNumber: number; body: Record<string, string> }) => Promise<void>;
-  load: () => void; setCurrentExIdx: (index: number) => void; onAllWorkLogged?: () => void;
+  load: () => void;
+  setCurrentExIdx: (index: number) => void;
 }) {
   const { api } = useAuth();
 
@@ -77,7 +79,6 @@ export function useSetLogger({
   const saveSheet = useSaveSheet({
     sessionId, currentExIdx, session, enqueue, load, effortMode, equipmentType, sheetRows, setSheetRows,
     setLoggerOpen, setRestSeconds, setRestTotal, setRestFromLogger, setRestSuggestion, setLastSaved, setSheetSaving,
-    onAllWorkLogged,
   });
 
   const continueWorkout = useCallback(async (restSeconds: number) => {
@@ -86,7 +87,9 @@ export function useSetLogger({
     const saved = await saveSheet(nextIdx == null ? { startRest: true, restSeconds } : undefined);
     if (!saved || nextIdx == null) return;
     const target = exercises[nextIdx];
-    if (target) { setCurrentExIdx(nextIdx); openLogger(target); }
+    if (!target) return;
+    setCurrentExIdx(nextIdx);
+    openLogger(target);
   }, [session, currentExIdx, saveSheet, setCurrentExIdx, openLogger]);
 
   return {

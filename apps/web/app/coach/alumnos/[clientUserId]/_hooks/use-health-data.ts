@@ -22,10 +22,7 @@ export function useHealthData(clientUserId: string): UseHealthDataResult {
 
   const [health, setHealth] = useState<HealthData | null>(null);
   const [healthLoading, setHealthLoading] = useState(false);
-  const [noteDay, setNoteDay] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  });
+  const [noteDay, setNoteDay] = useState(new Date().toISOString().slice(0, 10));
   const [noteText, setNoteText] = useState("");
   const [savingNote, setSavingNote] = useState(false);
 
@@ -87,7 +84,6 @@ export function useHealthData(clientUserId: string): UseHealthDataResult {
     try {
       await api.post(`/coach/clients/${clientUserId}/health`, { day: noteDay, text: noteText.trim() });
       setNoteText("");
-      toast.success("Nota guardada");
       await loadHealthData(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Error guardando nota");

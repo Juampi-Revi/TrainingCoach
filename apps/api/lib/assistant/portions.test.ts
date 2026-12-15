@@ -50,13 +50,5 @@ describe("standard portions", () => {
       { name: "Pechuga de pavo" },
       { name: "Pechuga de pollo" },
     ])?.name).toBe("Pechuga de pollo");
-    expect(pickCatalogFood("pechucga", [
-      { name: "Pechuga de pavo" },
-      { name: "Pechuga de pollo" },
-    ])?.name).toBe("Pechuga de pollo");
-    expect(pickCatalogFood("suprema de pollo", [
-      { name: "Milanesa de pollo" },
-      { name: "Pechuga de pollo" },
-    ])?.name).toBe("Pechuga de pollo");
   });
 });

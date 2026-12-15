@@ -1,9 +1,0 @@
-export { WizardProgress } from "./wizard-progress";
-export { WizardType } from "./wizard-type";
-export { WizardClock } from "./wizard-clock";
-export { WizardMuscles } from "./wizard-muscles";
-export { WizardExercises } from "./wizard-exercises";
-export { WizardSets } from "./wizard-sets";
-export { WizardFooter } from "./wizard-footer";
-export { WizardExtras } from "./wizard-extras";
-export { WizardPlace } from "./wizard-place";

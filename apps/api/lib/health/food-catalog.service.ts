@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { normalizeFoodName, scaleMacros } from "@/lib/health/macros";
 import { SYSTEM_FOODS } from "@/lib/health/food-catalog-data";
-import { catalogMatchesQuery, rankCatalogMatch, searchNeedlesFor } from "@/lib/assistant/food-aliases";
 
 const OFF_UA = process.env.OPEN_FOOD_FACTS_UA ?? "TrainApp/1.0 (https://yourcoachfit.com)";
 
@@ -20,7 +19,6 @@ export interface CatalogFoodDTO {
 }
 
 let seedLock: Promise<unknown> | null = null;
-let warmed = false;
 
 function systemFoodRow(food: (typeof SYSTEM_FOODS)[number]) {
   const aliases = food.aliases ?? [];
@@ -43,10 +41,10 @@ function systemFoodRow(food: (typeof SYSTEM_FOODS)[number]) {
 export async function seedSystemFoods() {
   const existing = await prisma.foodItem.findMany({
     where: { source: "system" },
-    select: { id: true, sourceId: true, aliases: true, nameNormalized: true },
+    select: { id: true, sourceId: true },
   });
-  const bySource = new Map(existing.flatMap((row) => (row.sourceId ? [[row.sourceId, row] as const] : [])));
-  const toCreate = SYSTEM_FOODS.filter((food) => !bySource.has(food.id)).map((food) => ({
+  const idBySource = new Map(existing.flatMap((row) => (row.sourceId ? [[row.sourceId, row.id] as const] : [])));
+  const toCreate = SYSTEM_FOODS.filter((food) => !idBySource.has(food.id)).map((food) => ({
     ...systemFoodRow(food),
     source: "system",
     sourceId: food.id,
@@ -54,40 +52,16 @@ export async function seedSystemFoods() {
   if (toCreate.length > 0) {
     await prisma.foodItem.createMany({ data: toCreate });
   }
-  const stale = SYSTEM_FOODS.flatMap((food) => {
-    const current = bySource.get(food.id);
-    if (!current) return [];
-    const next = systemFoodRow(food);
-    if (
-      current.nameNormalized === next.nameNormalized
-      && JSON.stringify(current.aliases) === JSON.stringify(next.aliases)
-    ) {
-      return [];
-    }
-    return [{
-      id: current.id,
-      data: { aliases: next.aliases, nameNormalized: next.nameNormalized },
-    }];
-  });
-  if (stale.length > 0) {
-    await prisma.$transaction(stale.map((row) => prisma.foodItem.update({
-      where: { id: row.id },
-      data: row.data,
-    })));
-  }
-  return { created: toCreate.length, updated: stale.length, total: SYSTEM_FOODS.length };
+  return { created: toCreate.length, updated: SYSTEM_FOODS.length - toCreate.length, total: SYSTEM_FOODS.length };
 }
 
 export async function ensureSystemFoods() {
-  if (warmed) return;
+  const count = await prisma.foodItem.count({ where: { source: "system" } });
+  if (count >= SYSTEM_FOODS.length) return;
   if (!seedLock) {
-    seedLock = seedSystemFoods()
-      .then(() => {
-        warmed = true;
-      })
-      .finally(() => {
-        seedLock = null;
-      });
+    seedLock = seedSystemFoods().finally(() => {
+      seedLock = null;
+    });
   }
   await seedLock;
 }
@@ -120,34 +94,27 @@ export async function searchFoodsMany(
     if (!query || !key || seen.has(key)) continue;
     seen.add(key);
     unique.push(query);
-    if (unique.length >= 12) break;
+    if (unique.length >= 8) break;
   }
   if (unique.length === 0) return [];
 
   await ensureSystemFoods();
-  const needles = unique.map((query) => ({
-    query,
-    keys: searchNeedlesFor(query),
-  }));
-  const contains = needles.flatMap(({ keys }) => keys.map((key) => ({
-    nameNormalized: { contains: key, mode: "insensitive" as const },
-  })));
+  const needles = unique.map((query) => ({ query, q: normalizeFoodName(query) }));
   const items = await prisma.foodItem.findMany({
     where: {
       AND: [
         { OR: [{ isSystem: true }, { createdByUserId: userId }, { source: "off" }] },
-        { OR: contains },
+        { OR: needles.map(({ q }) => ({ nameNormalized: { contains: q, mode: "insensitive" } })) },
       ],
     },
     orderBy: [{ isSystem: "desc" }, { name: "asc" }],
-    take: Math.min(220, Math.max(take, needles.length * 24)),
+    take: Math.min(120, Math.max(take, needles.length * 20)),
   });
 
-  return needles.map(({ query }) => ({
+  return needles.map(({ query, q }) => ({
     query,
     results: items
-      .filter((item) => catalogMatchesQuery(item.nameNormalized, query))
-      .sort((a, b) => rankCatalogMatch(b.nameNormalized, query) - rankCatalogMatch(a.nameNormalized, query))
+      .filter((item) => item.nameNormalized.includes(q))
       .slice(0, take)
       .map(toCatalogDTO),
   }));

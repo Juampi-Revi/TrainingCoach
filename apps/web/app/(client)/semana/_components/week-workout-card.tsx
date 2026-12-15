@@ -19,16 +19,14 @@ export function WeekWorkoutCard({
   tags: string[];
   exerciseCount: number;
   progressionNote: string | null;
-  variant: "pending" | "completed" | "in_progress" | "partial";
+  variant: "pending" | "completed" | "in_progress";
   badge?: { text: string; tone: "success" | "warn" | "neutral" };
 }) {
   const isCompleted = variant === "completed";
   const isInProgress = variant === "in_progress";
-  const isPartial = variant === "partial";
-  const statusLabel = isInProgress ? "EN CURSO" : isPartial ? "A MEDIAS" : null;
 
   const iconName = isCompleted ? "check" : "dumbbell";
-  const iconColor = isCompleted ? "var(--success)" : isInProgress || isPartial ? "var(--warn)" : "var(--text-mute)";
+  const iconColor = isCompleted ? "var(--success)" : isInProgress ? "var(--warn)" : "var(--text-mute)";
   const iconBg = isCompleted ? "var(--bg-3)" : "var(--bg-2)";
 
   return (
@@ -65,9 +63,9 @@ export function WeekWorkoutCard({
             <div className="ta-ellipsis" style={{ fontSize: 15, fontWeight: 700 }}>
               {title}
             </div>
-            {statusLabel && (
+            {isInProgress && (
               <span className="ta-mono" style={{ fontSize: 10, fontWeight: 800, letterSpacing: ".08em", color: "var(--warn)" }}>
-                {statusLabel}
+                EN CURSO
               </span>
             )}
           </div>

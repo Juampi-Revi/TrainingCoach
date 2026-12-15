@@ -108,7 +108,7 @@ apps/api/
 
 ### 2b. Nutrition assistant (beta, allowlist)
 
-Chat de nutrición. El modelo no escribe macros: tools buscan en `FoodItem` y guardan en `FoodLogEntry`. Rutas bajo `client/assistant/`. UI en `app/(client)/asistente/` (visible si `User.assistantBeta`). API key y modelo viven en `AppSetting`, se editan en Ajustes del coach. El entrenamiento sigue en Semana / Sesión.
+Chat de nutrición. El modelo no escribe macros: tools buscan en `FoodItem` y guardan en `FoodLogEntry`. Rutas bajo `client/assistant/`. UI en `app/(client)/asistente/` (oculta salvo `ASSISTANT_BETA_EMAILS`). El entrenamiento sigue en Semana / Sesión.
 
 apps/web/
 ├── app/

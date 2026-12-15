@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon, type IconName } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { ProviderConfig, DATA_TYPE_LABELS } from "../_types";
 
 interface ProviderCardProps {
@@ -15,12 +15,11 @@ interface ProviderCardProps {
 export function ProviderCard({ provider, isLoading, isSyncing, onConnect, onDisconnect, onSync }: ProviderCardProps) {
   const isConnected = provider.connection?.isActive;
   const lastSyncStatus = provider.connection?.lastSyncStatus;
-  const iconName = (provider.icon === "watch" || provider.icon === "activity" ? provider.icon : "watch") as IconName;
 
   return (
     <div className={`provider-card ${isConnected ? "connected" : ""}`}>
-      <div className="provider-icon">
-        <Icon name={iconName} size={28} color={isConnected ? "var(--lime)" : "var(--text-mute)"} />
+      <div className="provider-icon" style={{ background: `${provider.color}15`, borderColor: isConnected ? provider.color : "transparent" }}>
+        <Icon name={provider.icon as any} size={28} color={isConnected ? provider.color : "var(--text-mute)"} />
       </div>
       <div className="provider-info">
         <div className="provider-name">{provider.name}</div>
@@ -34,7 +33,7 @@ export function ProviderCard({ provider, isLoading, isSyncing, onConnect, onDisc
             </div>
             {provider.connection.lastError && <div className="sync-error">{provider.connection.lastError}</div>}
             <div className="data-types">
-              {provider.dataTypes.slice(0, 4).map((dt) => (
+              {provider.dataTypes.slice(0, 4).map(dt => (
                 <span key={dt} className="data-type-badge">{DATA_TYPE_LABELS[dt] || dt}</span>
               ))}
               {provider.dataTypes.length > 4 && (
@@ -42,9 +41,6 @@ export function ProviderCard({ provider, isLoading, isSyncing, onConnect, onDisc
               )}
             </div>
           </div>
-        )}
-        {!isConnected && provider.configured === false && (
-          <div className="provider-setup">Todavía no está habilitado en el servidor</div>
         )}
       </div>
       <div className="provider-actions">
@@ -58,7 +54,7 @@ export function ProviderCard({ provider, isLoading, isSyncing, onConnect, onDisc
             </button>
           </>
         ) : (
-          <button className="provider-action connect" onClick={onConnect} disabled={isLoading || provider.configured === false}>
+          <button className="provider-action connect" onClick={onConnect} disabled={isLoading}>
             {isLoading ? <><Icon name="refresh" size={16} className="spinning" /> Conectando...</> : <><Icon name="plus" size={16} /> Conectar</>}
           </button>
         )}
@@ -70,10 +66,10 @@ export function ProviderCard({ provider, isLoading, isSyncing, onConnect, onDisc
 export function ProviderCardSkeleton() {
   return (
     <div className="provider-card loading">
-      <div className="provider-icon" />
+      <div className="provider-icon" style={{ background: "var(--bg-2)" }} />
       <div className="provider-info">
-        <div className="provider-name provider-skel" />
-        <div className="provider-description provider-skel provider-skel-wide" />
+        <div className="provider-name" style={{ width: 120, height: 16, background: "var(--bg-2)", borderRadius: 4 }} />
+        <div className="provider-description" style={{ width: 200, height: 12, background: "var(--bg-2)", borderRadius: 4, marginTop: 8 }} />
       </div>
     </div>
   );

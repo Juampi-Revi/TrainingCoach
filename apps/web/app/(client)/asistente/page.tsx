@@ -72,7 +72,7 @@ export default function AsistentePage() {
       <header className="asistente-header">
         <div>
           <div className="asistente-title">Nutrición</div>
-          <div className="asistente-sub">Cargá comidas, pedí ideas o cómo variar</div>
+          <div className="asistente-sub">Comidas, bebidas y el chat del día</div>
         </div>
         <button
           type="button"

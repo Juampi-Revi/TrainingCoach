@@ -2,9 +2,10 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api-auth";
 import { ok, unauthorized, err, forbidden, withHandler } from "@/lib/api-response";
-import { progressExercise } from "@/lib/training/session-prescription";
+import { buildPrescription, progressExercise } from "@/lib/training/session-prescription";
+import { resolveStartPlanWorkout } from "@/lib/training/session.service";
 import { expireStaleInProgressSessions } from "@/lib/training/stale-sessions.service";
-import { startClientWorkoutSession } from "@/lib/training/start-session";
+import type { Prisma } from "@prisma/client";
 import { resolveSessionStatus, summarizeSessionProgress } from "@/lib/training/session-status";
 
 // GET /api/v1/client/sessions — history list
@@ -78,7 +79,6 @@ export async function POST(req: NextRequest) {
       completedAt,
       status,
       sessionNotes,
-      replaceOpenSession,
     } = (body ?? {}) as {
       workoutTemplateId?: unknown;
       planWeekWorkoutId?: unknown;
@@ -86,7 +86,6 @@ export async function POST(req: NextRequest) {
       completedAt?: unknown;
       status?: unknown;
       sessionNotes?: unknown;
-      replaceOpenSession?: unknown;
     };
 
     const workoutTemplateIdStr = typeof workoutTemplateId === "string" ? workoutTemplateId : null;
@@ -145,21 +144,89 @@ export async function POST(req: NextRequest) {
       return ok({ id: session.id, created: true }, 201);
     }
 
-    const replace =
-      replaceOpenSession === "close" || replaceOpenSession === "discard" ? replaceOpenSession : null;
-    const result = await startClientWorkoutSession(auth.user.sub, {
-      workoutTemplateId: workoutTemplateIdStr,
-      planWeekWorkoutId: planWeekWorkoutIdStr,
-      replaceOpenSession: replace,
+    await expireStaleInProgressSessions(auth.user.sub);
+    const linked = await resolveStartPlanWorkout(auth.user.sub, workoutTemplateIdStr, planWeekWorkoutIdStr);
+    if (linked.planChanged) return err("Tu coach actualizó el plan", 409);
+    const resolvedPwwId = linked.pwwId;
+    if (!resolvedPwwId) {
+      const authorized = await prisma.planAssignment.findFirst({
+        where: {
+          clientUserId: auth.user.sub,
+          OR: [{ status: "active" }, { status: "paused" }],
+          plan: {
+            OR: [
+              { weeks: { some: { workoutTemplates: { some: { id: workoutTemplateIdStr } } } } },
+              { weeks: { some: { workouts: { some: { workoutTemplateId: workoutTemplateIdStr } } } } },
+              { workouts: { some: { workoutTemplateId: workoutTemplateIdStr } } },
+            ],
+          },
+        },
+        select: { id: true },
+      });
+      if (!authorized) return forbidden("Workout not in your plan");
+    }
+
+    const template = await prisma.workoutTemplate.findUnique({
+      where: { id: workoutTemplateIdStr },
+      include: {
+        workoutExercises: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            workoutBlock: { include: { steps: { orderBy: { sortOrder: "asc" } }, _count: { select: { exercises: true } } } },
+            alternatives: {
+              orderBy: { priority: "asc" },
+              include: { alternativeExercise: { select: { id: true, name: true, primaryMuscle: true, equipment: true } } },
+            },
+          },
+        },
+      },
+    });
+    if (!template) return err("Workout template not found", 404);
+
+    // Reuse the open session. A coach save nulls the old plan cell; reattach it.
+    const existing = await prisma.workoutSession.findFirst({
+      where: {
+        clientUserId: auth.user.sub,
+        workoutTemplateId: workoutTemplateIdStr,
+        status: "in_progress",
+        OR: [
+          ...(resolvedPwwId ? [{ planWeekWorkoutId: resolvedPwwId }] : []),
+          { planWeekWorkoutId: null },
+        ],
+      },
+      orderBy: { performedAt: "desc" },
+      select: { id: true, planWeekWorkoutId: true },
+    });
+    if (existing) {
+      if (resolvedPwwId && existing.planWeekWorkoutId !== resolvedPwwId) {
+        await prisma.workoutSession.update({
+          where: { id: existing.id },
+          data: { planWeekWorkoutId: resolvedPwwId },
+        });
+      }
+      return ok({ id: existing.id, created: false }, 200);
+    }
+
+    const session = await prisma.workoutSession.create({
+      data: {
+        clientUserId: auth.user.sub,
+        workoutTemplateId: workoutTemplateIdStr,
+        planWeekWorkoutId: resolvedPwwId,
+        performedAt: new Date(),
+        status: "in_progress",
+        exercises: {
+          create: template.workoutExercises.map((we, idx) => ({
+            workoutExerciseId: we.id,
+            plannedExerciseId: we.exerciseId,
+            performedExerciseId: we.exerciseId,
+            sortOrder: idx,
+            prescription: buildPrescription(we) as unknown as Prisma.InputJsonValue,
+          })),
+        },
+      },
+      select: { id: true },
     });
 
-    if (result.type === "plan_changed") return err("Tu coach actualizó el plan", 409);
-    if (result.type === "forbidden") return forbidden("Workout not in your plan");
-    if (result.type === "not_found") return err("Workout template not found", 404);
-    if (result.type === "open_session") {
-      return err("Ya hay un entrenamiento en curso", 409, "open_session", result.openSession);
-    }
-    if (result.type === "reuse") return ok({ id: result.id, created: false }, 200);
-    return ok({ id: result.id, created: true }, 201);
+    return ok({ id: session.id, created: true }, 201);
   });
 }

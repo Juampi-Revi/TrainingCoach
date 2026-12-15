@@ -98,7 +98,7 @@ export function ExerciseList({
             <div style={{ padding: "8px 12px", background: blockBg, borderBottom: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span className="ta-mono" style={{ fontSize: 10, fontWeight: 700, color: blockColor, textTransform: "uppercase", letterSpacing: ".1em" }}>
-                  {block ? (block.type === "intervals" ? "INTERVALOS" : blockTypeLabel(block.type, block.intervalType).toUpperCase()) : "EJERCICIOS"}
+                  {block ? blockTypeLabel(block.type, block.intervalType).toUpperCase() : "EJERCICIOS"}
                 </span>
                 {block && (
                   <span style={{ fontSize: 10, color: "var(--text-mute)" }}>
@@ -182,7 +182,7 @@ export function ExerciseList({
                           </span>
                           {done && !isInterval && <Icon name="check" size={13} color="var(--success)" />}
                         </button>
-                        {onSwapEx && (
+                        {e.alternatives.length > 0 && onSwapEx && (
                           <div style={{ padding: "0 12px 8px", paddingLeft: isSuperset ? 14 : 12, borderBottom: isLast ? "none" : "1px solid var(--line)" }}>
                             <ExerciseAltChips alternatives={e.alternatives} onOpen={() => onSwapEx(realIdx)} />
                           </div>

@@ -11,6 +11,7 @@ const CLIENT_HIDDEN = [
   "/desafios",
   "/logros",
   "/onboarding",
+  "/cuenta/wearable",
   "/cuenta/mediciones",
   "/cuenta/configuracion",
 ];

@@ -48,9 +48,6 @@ panel-mockups*
 Training App*/
 docs/assets/
 
-# Local Prisma/Next cache used by sandbox tooling
-.home/
-
 # Accidental nested app copies (not real Prisma migrations)
 apps/web/apps/
 apps/api/apps/

@@ -21,7 +21,6 @@ export function useClientDetail(clientUserId: string): UseClientDetailResult {
       .then((data) => {
         setClient({
           ...data.client,
-          assistantBeta: data.client.assistantBeta ?? false,
           recentSessions: data.recentSessions,
           weightHistory: (data.weightHistory ?? [])
             .filter((w) => w.weightKg != null)

@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { COACHING_PROMPT, SYSTEM_PROMPT } from "./prompt";
+import { SYSTEM_PROMPT } from "./prompt";
 import { runTurn, type ToolRegistry, type TurnImage } from "./run-turn";
 import { GPT_6_LUNA_STANDARD, usdToMicroUsd } from "./cost";
 import { FallbackModel, OpenAIResponsesModel } from "./openai-model";
@@ -140,7 +140,6 @@ export async function postMessage(userId: string, conversationId: string, input:
           : new FallbackModel(),
         systemPrompt: [
           SYSTEM_PROMPT,
-          COACHING_PROMPT,
           await journal.briefing(userId),
           await recentTalk(userId, conversationId),
           prelogged ? platePrompt(prelogged) : "",

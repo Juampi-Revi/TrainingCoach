@@ -11,16 +11,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     if (!auth.ok) return unauthorized(auth.message);
 
     const { workoutTemplateId } = await params;
-    const body: unknown = await req.json().catch(() => ({}));
-    const title =
-      body && typeof body === "object" && "title" in body && typeof body.title === "string"
-        ? body.title.trim()
-        : undefined;
-    const created = await duplicateWorkoutTemplate({
-      coachUserId: auth.user.sub,
-      workoutTemplateId,
-      title,
-    });
+    const created = await duplicateWorkoutTemplate({ coachUserId: auth.user.sub, workoutTemplateId });
     if (!created) return notFound("Workout template not found");
 
     return ok({ id: created.id }, 201);

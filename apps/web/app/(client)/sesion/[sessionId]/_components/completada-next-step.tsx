@@ -52,11 +52,11 @@ export function CompletadaNextStep() {
       .get<ClientWeekResponse>("/client/week")
       .then((week) => {
         if (!week?.workouts?.length) return;
-        const next =
-          week.workouts.find((w) => w.session?.status === "in_progress") ??
-          week.workouts.find((w) => !w.session) ??
-          week.workouts.find((w) => w.session?.status === "partial");
-        if (next) setNextTitle(next.title);
+        const pending = week.workouts.find((w) => {
+          const st = w.session?.status;
+          return !st || st === "pending" || st === "in_progress" || st === "discarded";
+        });
+        if (pending) setNextTitle(pending.title);
       })
       .catch(() => {
         /* silent — CTA genérico */

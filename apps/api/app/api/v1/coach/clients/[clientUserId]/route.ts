@@ -29,7 +29,6 @@ export async function GET(req: NextRequest, { params }: Ctx) {
           id: true,
           email: true,
           displayName: true,
-          assistantBeta: true,
           planAssignments: {
             where: { OR: [{ status: "active" }, { status: "paused" }] },
             orderBy: { createdAt: "desc" },
@@ -109,7 +108,6 @@ export async function GET(req: NextRequest, { params }: Ctx) {
         id: client.id,
         email: client.email,
         name: client.displayName,
-        assistantBeta: client.assistantBeta,
         assignment: client.planAssignments[0] ?? null,
       },
       recentSessions: sessionsWithStats,

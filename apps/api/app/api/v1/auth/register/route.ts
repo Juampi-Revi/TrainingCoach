@@ -5,9 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { signToken } from "@/lib/jwt";
 import { ok, err, withHandler } from "@/lib/api-response";
 import { rateLimit } from "@/lib/rate-limit";
-import { sendVerifyEmail } from "@/lib/email";
-import { getWebBaseUrl } from "@/lib/public-urls";
-import { acceptCoachInvite } from "@/lib/auth/google-login.service";
+import { sendVerifyEmail, getAppUrl } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   return withHandler(async () => {
@@ -43,13 +41,28 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const linkedCoach = await acceptCoachInvite(
-      user.id,
-      user.email,
-      typeof invite === "string" ? invite : null,
-    );
+    // Process invite if present
+    let linkedCoach = false;
+    if (typeof invite === "string" && invite.trim()) {
+      const inviteRecord = await prisma.coachInvite.findFirst({
+        where: { token: invite.trim(), email: normalizedEmail, expiresAt: { gt: new Date() } },
+        select: { id: true, coachUserId: true },
+      });
+      if (inviteRecord) {
+        await prisma.coachClient.create({
+          data: { coachUserId: inviteRecord.coachUserId, clientUserId: user.id, status: "active" },
+        });
+        await prisma.coachInvite.update({
+          where: { id: inviteRecord.id },
+          data: { acceptedAt: new Date() },
+        });
+        linkedCoach = true;
+      }
+    }
 
-    const verifyUrl = `${getWebBaseUrl()}/verificar-email?token=${verifyToken}`;
+    const appUrl = getAppUrl();
+    const frontendUrl = process.env.FRONTEND_URL?.trim() || "http://localhost:3001";
+    const verifyUrl = `${frontendUrl}/verificar-email?token=${verifyToken}`;
     sendVerifyEmail({ to: user.email, name: displayName, verifyUrl }).catch(() => {});
 
     const token = signToken({

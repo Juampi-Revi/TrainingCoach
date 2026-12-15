@@ -5,9 +5,8 @@ import { useAuth } from "@/lib/auth";
 import { useToast } from "@/lib/toast";
 import type { SessionDetail } from "@regen/types";
 import type { EffortMode, SheetRow } from "../_components/_types";
-import { afterLoggerSave } from "../_lib/recommended-rest";
-import { autofillNextRow, filledSetCount, isTimedExercise, lastFilledRow, setPayloadFromRow, shouldPersistRow } from "../_lib/logger-save";
-import { wouldCompleteAfterLogging } from "../_lib/session-view";
+import { recommendedRestSeconds, restSuggestionText } from "../_lib/recommended-rest";
+import { autofillNextRow, isTimedExercise, lastFilledRow, setPayloadFromRow, shouldPersistRow } from "../_lib/logger-save";
 
 export function useSaveSheet({
   sessionId,
@@ -26,7 +25,6 @@ export function useSaveSheet({
   setRestSuggestion,
   setLastSaved,
   setSheetSaving,
-  onAllWorkLogged,
 }: {
   sessionId: string;
   currentExIdx: number;
@@ -44,14 +42,13 @@ export function useSaveSheet({
   setRestSuggestion: (v: string | null) => void;
   setLastSaved: (v: string | null) => void;
   setSheetSaving: (v: boolean) => void;
-  onAllWorkLogged?: () => void;
 }) {
   const { api } = useAuth();
   const toast = useToast();
 
   return useCallback(async (opts?: { startRest?: boolean; restSeconds?: number; rows?: SheetRow[] }) => {
     const ex = session?.exercises[currentExIdx];
-    if (!session || !ex) return false;
+    if (!ex) return false;
     setSheetSaving(true);
     const rowsToSave = opts?.rows ?? sheetRows;
     const timed = isTimedExercise(ex);
@@ -82,12 +79,16 @@ export function useSaveSheet({
       const lastFilled = lastFilledRow(rowsToSave, ex);
       if (lastFilled) setSheetRows((prev) => autofillNextRow(prev, lastFilled, effortMode, timed));
       load();
-      afterLoggerSave({
-        completes: wouldCompleteAfterLogging(session, ex.id, filledSetCount(rowsToSave, timed)),
-        startRest: opts?.startRest, requestedSeconds: opts?.restSeconds, lastEffort: lastFilled?.effort,
-        effortMode, exercise: ex, setRestTotal, setRestSeconds, setRestSuggestion, setRestFromLogger, setLoggerOpen,
-        onAllWorkLogged,
-      });
+      if (opts?.startRest) {
+        const rest = opts.restSeconds && opts.restSeconds > 0
+          ? Math.round(opts.restSeconds)
+          : recommendedRestSeconds(ex, lastFilled?.effort, effortMode);
+        setRestTotal(rest);
+        setRestSeconds(rest);
+        setRestSuggestion(restSuggestionText(ex, lastFilled?.effort, effortMode, rest));
+        setRestFromLogger(true);
+        setLoggerOpen(false);
+      }
       return true;
     } catch {
       toast.error("No se pudo guardar la serie");
@@ -95,5 +96,5 @@ export function useSaveSheet({
     } finally {
       setSheetSaving(false);
     }
-  }, [session, currentExIdx, sheetRows, effortMode, equipmentType, enqueue, sessionId, api, load, setLastSaved, setSheetSaving, setRestTotal, setRestSeconds, setRestFromLogger, setRestSuggestion, setLoggerOpen, setSheetRows, toast, onAllWorkLogged]);
+  }, [session, currentExIdx, sheetRows, effortMode, equipmentType, enqueue, sessionId, api, load, setLastSaved, setSheetSaving, setRestTotal, setRestSeconds, setRestFromLogger, setRestSuggestion, setLoggerOpen, setSheetRows, toast]);
 }

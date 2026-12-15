@@ -76,15 +76,7 @@ export function useOfflineQueue({
     void migrateLegacyQueue(sessionId, queueKey).then(() => refreshCount());
     const id = setTimeout(() => { void flushQueue(); }, 0);
     window.addEventListener("online", flushQueue);
-    const onResume = () => {
-      if (document.visibilityState === "visible") void flushQueue();
-    };
-    document.addEventListener("visibilitychange", onResume);
-    return () => {
-      clearTimeout(id);
-      window.removeEventListener("online", flushQueue);
-      document.removeEventListener("visibilitychange", onResume);
-    };
+    return () => { clearTimeout(id); window.removeEventListener("online", flushQueue); };
   }, [flushQueue, queueKey, refreshCount, sessionId]);
 
   return { flushQueue, enqueue };

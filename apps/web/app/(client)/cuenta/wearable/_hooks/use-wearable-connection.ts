@@ -1,16 +1,9 @@
 import { useState, useCallback, useEffect } from "react";
-import { useAuth } from "@/lib/auth";
-import { useToast } from "@/lib/toast";
-import { ApiError } from "@/lib/api";
 import { ProviderConfig } from "../_types";
 
-function errorMessage(err: unknown, fallback: string) {
-  return err instanceof ApiError ? err.message : fallback;
-}
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3003/api/v1";
 
 export function useProviderConnection() {
-  const { api } = useAuth();
-  const toast = useToast();
   const [providers, setProviders] = useState<ProviderConfig[]>([]);
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [syncing, setSyncing] = useState<Record<string, boolean>>({});
@@ -19,58 +12,72 @@ export function useProviderConnection() {
   const fetchStatus = useCallback(async () => {
     setFetchingStatus(true);
     try {
-      const res = await api.get<{ providers: ProviderConfig[] }>("/client/sync");
-      setProviders(res.providers);
-    } catch {
-      toast.error("No se pudieron cargar los dispositivos");
-    } finally {
-      setFetchingStatus(false);
-    }
-  }, [api, toast]);
+      const token = localStorage.getItem("regen_token");
+      const res = await fetch(`${API_BASE}/client/sync`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.ok) setProviders(json.data.providers);
+      }
+    } catch { /* silent */ }
+    finally { setFetchingStatus(false); }
+  }, []);
 
   useEffect(() => {
-    void fetchStatus();
+    const t = setTimeout(() => {
+      void fetchStatus();
+    }, 0);
+    return () => clearTimeout(t);
   }, [fetchStatus]);
 
-  const connect = useCallback(async (providerId: string) => {
-    setLoading((prev) => ({ ...prev, [providerId]: true }));
+  const connect = useCallback(async (providerId: string, extra?: Record<string, string>) => {
+    setLoading(prev => ({ ...prev, [providerId]: true }));
     try {
-      const data = await api.post<{ authUrl?: string }>("/client/sync", { provider: providerId });
-      return { ok: true as const, data };
-    } catch (err: unknown) {
-      toast.error(errorMessage(err, "Error al iniciar la conexión"));
-      return { ok: false as const, data: undefined };
+      const token = localStorage.getItem("regen_token");
+      const res = await fetch(`${API_BASE}/client/sync`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ provider: providerId, ...extra }),
+      });
+      const json = await res.json();
+      return { ok: json.ok, data: json.data, error: json.error };
     } finally {
-      setLoading((prev) => ({ ...prev, [providerId]: false }));
+      setLoading(prev => ({ ...prev, [providerId]: false }));
     }
-  }, [api, toast]);
+  }, []);
 
   const disconnect = useCallback(async (providerId: string) => {
-    setLoading((prev) => ({ ...prev, [providerId]: true }));
+    setLoading(prev => ({ ...prev, [providerId]: true }));
     try {
-      await api.del(`/client/sync?provider=${encodeURIComponent(providerId)}`);
-      await fetchStatus();
-    } catch (err: unknown) {
-      toast.error(errorMessage(err, "No se pudo desconectar"));
+      const token = localStorage.getItem("regen_token");
+      await fetch(`${API_BASE}/client/sync`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ provider: providerId }),
+      });
+      fetchStatus();
+      return { ok: true };
     } finally {
-      setLoading((prev) => ({ ...prev, [providerId]: false }));
+      setLoading(prev => ({ ...prev, [providerId]: false }));
     }
-  }, [api, fetchStatus, toast]);
+  }, [fetchStatus]);
 
   const sync = useCallback(async (providerId: string) => {
-    setSyncing((prev) => ({ ...prev, [providerId]: true }));
+    setSyncing(prev => ({ ...prev, [providerId]: true }));
     try {
-      const path = providerId === "google_health" ? "google-health" : providerId;
-      await api.post(`/client/sync/${path}/sync`);
-      await fetchStatus();
-      return { ok: true as const };
-    } catch (err: unknown) {
-      toast.error(errorMessage(err, "Error en la sincronización"));
-      return { ok: false as const };
+      const token = localStorage.getItem("regen_token");
+      const res = await fetch(`${API_BASE}/client/sync/${providerId === "google_health" ? "google-health" : providerId}/sync`, {
+        method: "POST",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const json = await res.json();
+      if (json.ok) fetchStatus();
+      return { ok: json.ok, error: json.error };
     } finally {
-      setSyncing((prev) => ({ ...prev, [providerId]: false }));
+      setSyncing(prev => ({ ...prev, [providerId]: false }));
     }
-  }, [api, fetchStatus, toast]);
+  }, [fetchStatus]);
 
   return { providers, loading, syncing, fetchingStatus, connect, disconnect, sync, refetch: fetchStatus };
 }

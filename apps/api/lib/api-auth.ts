@@ -15,7 +15,7 @@ export function extractBearer(req: NextRequest): AuthResult {
     const user = verifyToken(token);
     return { ok: true, user };
   } catch {
-    return { ok: false, status: 401, message: "Sesión vencida" };
+    return { ok: false, status: 401, message: "Invalid or expired token" };
   }
 }
 
@@ -40,8 +40,4 @@ export function requireRole(
     return { ok: false, status: 403, message: "Forbidden" };
   }
   return auth;
-}
-
-export function requireWearableUser(req: NextRequest): AuthResult {
-  return requireRole(req, ["client", "coach"]);
 }

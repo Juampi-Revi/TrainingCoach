@@ -158,7 +158,7 @@ export function Composer({
           <input
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder={photo ? "Sumá un detalle…" : "Comí, ideas para cenar, hinchazón…"}
+            placeholder={photo ? "Sumá un detalle…" : "Comí, tomé, una foto o un audio"}
             maxLength={2000}
             disabled={busy}
             aria-label="Mensaje al asistente"

@@ -1,5 +1,3 @@
-import { expandFoodQuery } from "./food-aliases";
-
 const DRINK_MILLILITERS: Record<string, number> = {
   vaso: 250,
   "vaso chico": 200,
@@ -103,15 +101,6 @@ const STANDARD_PORTIONS: Array<{ key: string; grams: number; label: string }> = 
   { key: "pizza", grams: 150, label: "porción" },
   { key: "wrap", grams: 220, label: "unidad" },
   { key: "fruta", grams: 150, label: "porción" },
-  { key: "kiwi", grams: 75, label: "unidad" },
-  { key: "ricota", grams: 80, label: "porción" },
-  { key: "cottage", grams: 110, label: "porción" },
-  { key: "tofu", grams: 100, label: "porción" },
-  { key: "zapallo", grams: 120, label: "taza" },
-  { key: "brocoli", grams: 90, label: "taza" },
-  { key: "hummus", grams: 30, label: "cda" },
-  { key: "ajo", grams: 5, label: "diente" },
-  { key: "jengibre", grams: 5, label: "cda" },
 ];
 
 const FALLBACK_PORTION_GRAMS = 150;
@@ -132,11 +121,7 @@ export function assumedGrams(foodName: string, quantity: number, unit: string): 
   if (["g", "gr", "gramo", "gramos", "ml", "mililitro", "mililitros"].includes(folded)) return null;
   const std = standardPortion(foodName);
   if (std) return quantity * std.grams;
-  if ([
-    "unidad", "unidades", "porcion", "porciones", "plato", "platos",
-    "taza", "tazas", "vaso", "vasos", "feta", "fetas", "cda", "cdas",
-    "cucharada", "cucharadas", "pote", "potes", "lata", "latas", "filet", "filete",
-  ].includes(folded)) {
+  if (["unidad", "unidades", "porcion", "porciones", "plato", "platos", "taza", "vaso"].includes(folded)) {
     return quantity * FALLBACK_PORTION_GRAMS;
   }
   return null;
@@ -180,7 +165,7 @@ export function cleanPlateQuery(query: string): string {
 export function pickCatalogFood<T extends { name: string }>(query: string, results: T[]): T | null {
   if (results.length === 0) return null;
   if (results.length === 1) return results[0];
-  const needle = fold(expandFoodQuery(query));
+  const needle = fold(query);
   const ranked = results.map((food) => {
     const name = fold(food.name);
     let score = 0;

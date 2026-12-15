@@ -5,11 +5,8 @@ export function ok<T>(data: T, status = 200) {
   return NextResponse.json({ ok: true, data }, { status });
 }
 
-export function err(message: string, status = 400, code?: string, details?: unknown) {
-  return NextResponse.json(
-    { ok: false, error: message, ...(code && { code }), ...(details !== undefined && { details }) },
-    { status },
-  );
+export function err(message: string, status = 400, code?: string) {
+  return NextResponse.json({ ok: false, error: message, ...(code && { code }) }, { status });
 }
 
 export function unauthorized(message = "Unauthorized") {

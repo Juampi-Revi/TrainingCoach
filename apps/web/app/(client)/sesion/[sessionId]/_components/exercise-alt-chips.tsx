@@ -9,6 +9,7 @@ export function ExerciseAltChips({
   alternatives: SessionExercise["alternatives"];
   onOpen: () => void;
 }) {
+  if (alternatives.length === 0) return null;
   const preview = alternatives.slice(0, 2);
   const extra = alternatives.length - preview.length;
 
@@ -57,7 +58,7 @@ export function ExerciseAltChips({
           cursor: "pointer",
         }}
       >
-        {alternatives.length === 0 ? "Reemplazar" : extra > 0 ? `+${extra} alternativas` : "Ver alternativas"}
+        {extra > 0 ? `+${extra} alternativas` : "Ver alternativas"}
       </button>
     </div>
   );

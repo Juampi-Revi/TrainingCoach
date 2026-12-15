@@ -174,20 +174,10 @@
   .asistente-dots i { animation: none; opacity: .7; }
 }
 
-.asistente-empty-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-}
-
 .asistente-empty {
   color: var(--text-mute);
   font-size: 13px;
   line-height: 1.45;
-}
-
-.asistente-empty-wrap .asistente-chips {
-  margin-top: 0;
 }
 
 .asistente-card {

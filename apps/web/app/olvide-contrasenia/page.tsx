@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
-import { ApiError } from "@/lib/api";
 import { Button, Icon, Input } from "@/components/ui";
 
 export default function OlvideContraseniaPage() {
@@ -25,9 +24,8 @@ export default function OlvideContraseniaPage() {
       );
       setSent(true);
       if (res.resetUrl) setDevUrl(res.resetUrl);
-    } catch (e: unknown) {
-      if (e instanceof ApiError) setError(e.message);
-      else setError("Ocurrió un error. Intentá de nuevo.");
+    } catch {
+      setError("Ocurrió un error. Intentá de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -97,7 +95,7 @@ export default function OlvideContraseniaPage() {
                   Revisá tu email
                 </div>
                 <div style={{ fontSize: 14, color: "var(--text-mute)", lineHeight: 1.6 }}>
-                  Si existe una cuenta con ese email, te enviamos un link para resetear tu contraseña. Revisá spam si no aparece en unos minutos.
+                  Si existe una cuenta con ese email, te enviamos un link para resetear tu contraseña.
                 </div>
               </>
             )}
