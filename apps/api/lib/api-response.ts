@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z, ZodError } from "zod";
+import { prisma } from "@/lib/prisma";
 
 export function ok<T>(data: T, status = 200) {
   return NextResponse.json({ ok: true, data }, { status });
@@ -44,6 +45,7 @@ function isDbUnavailable(e: unknown): boolean {
 function failFromUnknown(e: unknown): Response {
   console.error("[API Error]", e);
   if (isDbUnavailable(e)) {
+    void prisma.$disconnect().catch(() => undefined);
     return err("No pudimos hablar con la base de datos. Reintentá en unos segundos.", 503, "db_unavailable");
   }
   return err(

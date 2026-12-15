@@ -13,9 +13,9 @@ function liveEnv(): NodeJS.ProcessEnv {
 
 function tuneUrl(url: string): string {
   const extra: string[] = [];
-  if (!/[?&]connect_timeout=/.test(url)) extra.push("connect_timeout=10");
-  if (!/[?&]pool_timeout=/.test(url)) extra.push("pool_timeout=10");
-  if (!/[?&]connection_limit=/.test(url)) extra.push("connection_limit=5");
+  if (!/[?&]connect_timeout=/.test(url)) extra.push("connect_timeout=5");
+  if (!/[?&]pool_timeout=/.test(url)) extra.push("pool_timeout=5");
+  if (!/[?&]connection_limit=/.test(url)) extra.push("connection_limit=10");
   try {
     const host = new URL(url).hostname;
     // Dockploy internal DNS has no dots. Prisma SSL handshake hangs there.

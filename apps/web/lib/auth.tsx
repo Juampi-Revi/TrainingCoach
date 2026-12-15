@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (creds: LoginRequest) => {
     const client = createClient(null);
-    const res = await client.post<LoginResponse>("/auth/login", creds);
+    const res = await client.post<LoginResponse>("/auth/login", creds, { delaysMs: [] });
     
     try { 
       window.localStorage.setItem(TOKEN_KEY, res.token); 

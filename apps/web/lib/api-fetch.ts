@@ -10,7 +10,7 @@ export type FetchRetryOptions = {
 };
 
 export function isRetryableStatus(status: number): boolean {
-  return status === 0 || status === 408 || status === 502 || status === 503 || status === 504;
+  return status === 0 || status === 408 || status === 502 || status === 504;
 }
 
 export function isNetworkError(error: unknown): boolean {

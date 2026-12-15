@@ -5,7 +5,7 @@ describe("isRetryableStatus", () => {
   it("retries network and gateway failures", () => {
     expect(isRetryableStatus(0)).toBe(true);
     expect(isRetryableStatus(502)).toBe(true);
-    expect(isRetryableStatus(503)).toBe(true);
+    expect(isRetryableStatus(503)).toBe(false);
     expect(isRetryableStatus(504)).toBe(true);
     expect(isRetryableStatus(401)).toBe(false);
     expect(isRetryableStatus(400)).toBe(false);
