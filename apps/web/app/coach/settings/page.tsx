@@ -8,6 +8,7 @@ import { useToast } from "@/lib/toast";
 import { Avatar, Icon } from "@/components/ui";
 import { DesktopShell } from "@/components/layout/desktop-shell";
 import { CoachNotificationSettingsCard } from "../notificaciones/_components/coach-notification-settings-card";
+import { AssistantSettingsCard } from "./_components/assistant-settings-card";
 
 export default function SettingsPage() {
   const { user, api, refreshUser, logout } = useAuth();
@@ -157,6 +158,13 @@ export default function SettingsPage() {
               </div>
               <Icon name="chevR" size={18} color="var(--text-dim)" />
             </div>
+            <div className="card-cuenta-row" onClick={() => router.push("/coach/settings/wearable")} title="Reloj y salud">
+              <div className="card-cuenta-left">
+                <Icon name="watch" size={20} color="var(--lime)" />
+                <span>Reloj y salud</span>
+              </div>
+              <Icon name="chevR" size={18} color="var(--text-dim)" />
+            </div>
             <div className="card-cuenta-row">
               <div className="card-cuenta-left">
                 <Icon name={theme === "dark" ? "sun" : "moon"} size={20} color="var(--lime)" />
@@ -172,6 +180,11 @@ export default function SettingsPage() {
         <div className="cuenta-section">
           <div className="section-label">Alertas</div>
           <CoachNotificationSettingsCard api={api} />
+        </div>
+
+        <div className="cuenta-section">
+          <div className="section-label">Asistente</div>
+          <AssistantSettingsCard api={api} />
         </div>
 
         <div className="cuenta-section">

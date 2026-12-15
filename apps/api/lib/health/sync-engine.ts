@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getProvider } from "./registry";
 import { NormalizedDailyMetrics, ProviderTokens } from "./types";
@@ -33,7 +34,7 @@ export async function syncUserProvider(
       return result;
     }
 
-    const provider = getProvider(providerId as any);
+    const provider = getProvider(providerId);
     if (!provider) {
       result.errors.push(`Unknown provider: ${providerId}`);
       return result;
@@ -64,6 +65,10 @@ export async function syncUserProvider(
       }
     }
 
+    if (providerId === "garmin") {
+      return updateConnectionStatus(connection.id, "success", null, { ...result, success: true });
+    }
+
     const endDate = new Date();
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - daysBack);
@@ -76,71 +81,12 @@ export async function syncUserProvider(
       return updateConnectionStatus(connection.id, "failed", result.errors[0], result);
     }
 
-    if (dailyMetrics.length === 0) {
-      return updateConnectionStatus(connection.id, "success", null, { ...result, success: true });
-    }
-
-    // Save synced activities
-    for (const metric of dailyMetrics) {
-      const dateStr = metric.date.toISOString().split("T")[0];
-      const providerRef = `${providerId}_${dateStr}`;
-
-      await prisma.healthSyncedActivity.upsert({
-        where: {
-          userId_provider_providerRef: {
-            userId,
-            provider: providerId,
-            providerRef,
-          },
-        },
-        create: {
-          userId,
-          connectionId: connection.id,
-          provider: providerId,
-          providerRef,
-          date: metric.date,
-          steps: metric.steps,
-          distanceMeters: metric.distanceMeters,
-          calories: metric.calories,
-          activeMinutes: metric.activeMinutes,
-          sleepMinutes: metric.sleepMinutes,
-          deepSleepMinutes: metric.deepSleepMinutes,
-          lightSleepMinutes: metric.lightSleepMinutes,
-          remSleepMinutes: metric.remSleepMinutes,
-          restingHeartRate: metric.restingHeartRate,
-          avgHeartRate: metric.avgHeartRate,
-          maxHeartRate: metric.maxHeartRate,
-          stress: metric.stress,
-          bodyBattery: metric.bodyBattery,
-          spo2: metric.spo2,
-          rawData: metric.rawData ? (metric.rawData as any) : undefined,
-        },
-        update: {
-          steps: metric.steps,
-          distanceMeters: metric.distanceMeters,
-          calories: metric.calories,
-          activeMinutes: metric.activeMinutes,
-          sleepMinutes: metric.sleepMinutes,
-          deepSleepMinutes: metric.deepSleepMinutes,
-          lightSleepMinutes: metric.lightSleepMinutes,
-          remSleepMinutes: metric.remSleepMinutes,
-          restingHeartRate: metric.restingHeartRate,
-          avgHeartRate: metric.avgHeartRate,
-          maxHeartRate: metric.maxHeartRate,
-          stress: metric.stress,
-          bodyBattery: metric.bodyBattery,
-          spo2: metric.spo2,
-          rawData: metric.rawData ? (metric.rawData as any) : undefined,
-        },
-      });
-
-      result.syncedDays++;
-    }
-
-    // Update DailyHealthEntry with merged data from all providers
-    await updateDailyHealthEntries(userId, daysBack);
-
-    return updateConnectionStatus(connection.id, "success", null, { ...result, success: true });
+    const syncedDays = await upsertProviderDayMetrics(userId, providerId, connection.id, dailyMetrics);
+    return updateConnectionStatus(connection.id, "success", null, {
+      ...result,
+      success: true,
+      syncedDays,
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     result.errors.push(message);
@@ -155,6 +101,86 @@ export async function syncUserProvider(
     }
     return result;
   }
+}
+
+export async function upsertProviderDayMetrics(
+  userId: string,
+  providerId: string,
+  connectionId: string,
+  metrics: NormalizedDailyMetrics[],
+  providerRefs?: string[],
+): Promise<number> {
+  if (metrics.length === 0) return 0;
+
+  let syncedDays = 0;
+  for (const [index, metric] of metrics.entries()) {
+    const dateStr = metric.date.toISOString().split("T")[0];
+    const providerRef = providerRefs?.[index] ?? `${providerId}_${dateStr}`;
+    const rawData = metric.rawData ? (metric.rawData as Prisma.InputJsonValue) : undefined;
+
+    await prisma.healthSyncedActivity.upsert({
+      where: {
+        userId_provider_providerRef: {
+          userId,
+          provider: providerId,
+          providerRef,
+        },
+      },
+      create: {
+        userId,
+        connectionId,
+        provider: providerId,
+        providerRef,
+        date: metric.date,
+        steps: metric.steps,
+        distanceMeters: metric.distanceMeters,
+        calories: metric.calories,
+        activeMinutes: metric.activeMinutes,
+        sleepMinutes: metric.sleepMinutes,
+        deepSleepMinutes: metric.deepSleepMinutes,
+        lightSleepMinutes: metric.lightSleepMinutes,
+        remSleepMinutes: metric.remSleepMinutes,
+        restingHeartRate: metric.restingHeartRate,
+        avgHeartRate: metric.avgHeartRate,
+        maxHeartRate: metric.maxHeartRate,
+        stress: metric.stress,
+        bodyBattery: metric.bodyBattery,
+        spo2: metric.spo2,
+        rawData,
+      },
+      update: {
+        steps: metric.steps,
+        distanceMeters: metric.distanceMeters,
+        calories: metric.calories,
+        activeMinutes: metric.activeMinutes,
+        sleepMinutes: metric.sleepMinutes,
+        deepSleepMinutes: metric.deepSleepMinutes,
+        lightSleepMinutes: metric.lightSleepMinutes,
+        remSleepMinutes: metric.remSleepMinutes,
+        restingHeartRate: metric.restingHeartRate,
+        avgHeartRate: metric.avgHeartRate,
+        maxHeartRate: metric.maxHeartRate,
+        stress: metric.stress,
+        bodyBattery: metric.bodyBattery,
+        spo2: metric.spo2,
+        rawData,
+      },
+    });
+    syncedDays++;
+  }
+
+  const first = metrics[0];
+  if (!first) return 0;
+  const oldest = metrics.reduce((min, metric) => (metric.date < min ? metric.date : min), first.date);
+  const daysBack = Math.max(1, Math.ceil((Date.now() - oldest.getTime()) / 86_400_000) + 1);
+  await updateDailyHealthEntries(userId, daysBack);
+
+  await prisma.healthProviderConnection.update({
+    where: { id: connectionId },
+    data: { lastSyncStatus: "success", lastError: null, lastSyncAt: new Date() },
+  });
+
+  return syncedDays;
 }
 
 async function updateDailyHealthEntries(userId: string, daysBack: number) {

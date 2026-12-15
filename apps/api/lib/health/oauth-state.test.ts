@@ -28,6 +28,27 @@ describe("health oauth state", () => {
     });
   });
 
+  it("round-trips a Garmin PKCE verifier inside the signed state", () => {
+    const state = createHealthOauthState("user-123", "garmin", { codeVerifier: "verifier-from-pkce" });
+
+    expect(verifyHealthOauthState(state, "garmin")).toEqual({
+      userId: "user-123",
+      provider: "garmin",
+      codeVerifier: "verifier-from-pkce",
+    });
+  });
+
+  it("round-trips the OAuth redirect URI", () => {
+    const state = createHealthOauthState("user-123", "google_health", {
+      redirectUri: "https://api.yourcoachfit.com/api/v1/client/sync/google-health/callback",
+    });
+    expect(verifyHealthOauthState(state, "google_health")).toEqual({
+      userId: "user-123",
+      provider: "google_health",
+      redirectUri: "https://api.yourcoachfit.com/api/v1/client/sync/google-health/callback",
+    });
+  });
+
   it("rejects a state for a different provider", () => {
     const state = createHealthOauthState("user-123", "google_health");
 

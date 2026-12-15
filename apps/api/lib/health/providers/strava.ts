@@ -1,4 +1,5 @@
 import { HealthProvider, NormalizedDailyMetrics, ProviderTokens, UserProfile } from "../types";
+import { runtimeEnv } from "@/lib/assistant/runtime-env";
 
 const STRAVA_BASE = "https://www.strava.com/api/v3";
 const STRAVA_TOKEN_URL = "https://www.strava.com/oauth/token";
@@ -7,11 +8,15 @@ export class StravaProvider implements HealthProvider {
   readonly name = "Strava";
 
   private get clientId(): string {
-    return process.env.STRAVA_CLIENT_ID || "";
+    return runtimeEnv("STRAVA_CLIENT_ID").trim();
   }
 
   private get clientSecret(): string {
-    return process.env.STRAVA_CLIENT_SECRET || "";
+    return runtimeEnv("STRAVA_CLIENT_SECRET").trim();
+  }
+
+  configured(): boolean {
+    return Boolean(this.clientId && this.clientSecret);
   }
 
   getAuthUrl(state: string, redirectUri: string): string {

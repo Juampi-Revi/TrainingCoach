@@ -109,6 +109,13 @@ export interface AuthUser {
   assistantBeta?: boolean;
 }
 
+export interface AssistantAppSettings {
+  hasKey: boolean;
+  keyPreview: string | null;
+  model: string;
+  monthlyBudgetUsd: number;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -245,6 +252,22 @@ export interface SessionExercise {
   alternatives: { exerciseId: string; name: string; primaryMuscle: string | null; equipment: string | null }[];
   target: ExerciseTarget | null;
   sets: WorkoutSet[];
+}
+
+export type GymEquipmentProfile = "free_weights" | "machines" | "bodyweight" | "cable" | "bands";
+
+export interface ExerciseSwapSuggestion {
+  exerciseId: string;
+  name: string;
+  primaryMuscle: string | null;
+  equipment: string | null;
+  reason: string;
+}
+
+export interface ExerciseSwapSuggestionsResponse {
+  gym: GymEquipmentProfile;
+  current: { id: string; name: string; equipment: string | null; primaryMuscle: string | null };
+  suggestions: ExerciseSwapSuggestion[];
 }
 
 export interface SessionDetail {

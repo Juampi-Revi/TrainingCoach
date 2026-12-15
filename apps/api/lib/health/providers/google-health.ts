@@ -1,4 +1,5 @@
 import { HealthProvider, NormalizedDailyMetrics, ProviderTokens, UserProfile } from "../types";
+import { runtimeEnv } from "@/lib/assistant/runtime-env";
 
 const GOOGLE_HEALTH_BASE = "https://health.googleapis.com/v4";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -7,11 +8,15 @@ export class GoogleHealthProvider implements HealthProvider {
   readonly name = "Google Health (Fitbit)";
 
   private get clientId(): string {
-    return process.env.GOOGLE_HEALTH_CLIENT_ID || "";
+    return runtimeEnv("GOOGLE_HEALTH_CLIENT_ID").trim() || runtimeEnv("GOOGLE_CLIENT_ID").trim();
   }
 
   private get clientSecret(): string {
-    return process.env.GOOGLE_HEALTH_CLIENT_SECRET || "";
+    return runtimeEnv("GOOGLE_HEALTH_CLIENT_SECRET").trim() || runtimeEnv("GOOGLE_CLIENT_SECRET").trim();
+  }
+
+  configured(): boolean {
+    return Boolean(this.clientId && this.clientSecret);
   }
 
   getAuthUrl(state: string, redirectUri: string): string {

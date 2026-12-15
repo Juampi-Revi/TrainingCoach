@@ -1,5 +1,5 @@
 import { runtimeEnv } from "./runtime-env";
-import { getAssistantSetting } from "./settings.service";
+import { parseEmails } from "./settings.service";
 
 const HARDCODED_BETA_EMAILS = [
   "client@example.com",
@@ -9,22 +9,8 @@ const HARDCODED_BETA_EMAILS = [
   "alumno5@example.com",
 ];
 
-function parseEmails(raw: string): string[] {
-  return raw
-    .split(/[,;\n]/)
-    .map((value) =>
-      value
-        .trim()
-        .replace(/^['"]|['"]$/g, "")
-        .replace(/^assistant_beta_emails\s*=\s*/i, "")
-        .trim()
-        .toLowerCase(),
-    )
-    .filter(Boolean);
-}
-
 export async function assistantBetaEmails(): Promise<string[]> {
-  const fromSetting = parseEmails(await getAssistantSetting("ASSISTANT_BETA_EMAILS"));
+  const fromSetting = parseEmails(runtimeEnv("ASSISTANT_BETA_EMAILS"));
   return [...new Set([...HARDCODED_BETA_EMAILS, ...fromSetting])];
 }
 

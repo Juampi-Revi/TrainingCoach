@@ -13,9 +13,9 @@ export interface ProviderConfig {
   id: string;
   name: string;
   description: string;
-  color: string;
   icon: string;
   dataTypes: string[];
+  configured: boolean;
   connection: ProviderConnection | null;
 }
 
@@ -29,6 +29,12 @@ export const DATA_TYPE_LABELS: Record<string, string> = {
   calories: "Calorías",
   distance: "Distancia",
   activities: "Actividades",
+};
+
+export const PROVIDER_CONNECTED_MESSAGES: Record<string, string> = {
+  garmin: "Garmin conectado",
+  google_health: "Google Health conectado",
+  strava: "Strava conectado",
 };
 
 export const PROVIDER_ERROR_MESSAGES: Record<string, string> = {

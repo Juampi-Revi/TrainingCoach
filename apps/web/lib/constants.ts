@@ -1,4 +1,4 @@
-import type { BlockType, IntervalType, WorkoutBlockStepSummary, WorkoutBlockSummary } from "@regen/types";
+import type { BlockType, GymEquipmentProfile, IntervalType, WorkoutBlockStepSummary, WorkoutBlockSummary } from "@regen/types";
 
 // ─── Muscle labels ─────────────────────────────────────────────────────────────
 
@@ -29,6 +29,14 @@ export const EXERCISE_OBJECTIVE_LABEL: Record<string, string> = {
   mobility: "Movilidad",
   skill: "Técnica / Skill",
 };
+
+export const GYM_EQUIPMENT_OPTIONS: { id: GymEquipmentProfile; label: string }[] = [
+  { id: "free_weights", label: "Peso libre" },
+  { id: "machines", label: "Máquinas" },
+  { id: "bodyweight", label: "Peso corporal" },
+  { id: "cable", label: "Polea" },
+  { id: "bands", label: "Bandas" },
+];
 
 // ─── Superset group colors ──────────────────────────────────────────────────────
 
