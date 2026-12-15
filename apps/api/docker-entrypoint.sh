@@ -17,6 +17,12 @@ fi
 # `next build`, so Dockploy runtime vars never reach the compiled server bundle.
 node -e "require('fs').writeFileSync('/tmp/tcr-runtime-env.json', JSON.stringify(process.env))"
 
+if [ -z "${DATABASE_URL:-}" ]; then
+  echo "[api] ERROR: DATABASE_URL is empty"
+  exit 1
+fi
+echo "[api] DATABASE_URL host=$(node -e "try{const u=new URL(process.env.DATABASE_URL);console.log(u.hostname+':'+(u.port||'5432'))}catch(e){console.log('unparseable')}")"
+
 cd /repo/apps/api
 /repo/node_modules/.bin/prisma migrate deploy
 export PORT=3003
