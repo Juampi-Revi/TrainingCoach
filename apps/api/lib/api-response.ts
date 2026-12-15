@@ -33,15 +33,30 @@ export function validationError(zodError: ZodError) {
   );
 }
 
+function isDbUnavailable(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const code = "code" in e ? String((e as { code: unknown }).code) : "";
+  if (["P1001", "P1002", "P1008", "P1017", "P2024"].includes(code)) return true;
+  const msg = e instanceof Error ? e.message : String(e);
+  return /can't reach database|timed out fetching a new connection|connection/i.test(msg);
+}
+
+function failFromUnknown(e: unknown): Response {
+  console.error("[API Error]", e);
+  if (isDbUnavailable(e)) {
+    return err("No pudimos hablar con la base de datos. Reintentá en unos segundos.", 503, "db_unavailable");
+  }
+  return err(
+    process.env.NODE_ENV === "development" ? (e instanceof Error ? e.message : String(e)) : "Error interno del servidor",
+    500,
+  );
+}
+
 export async function withHandler(fn: () => Promise<Response>): Promise<Response> {
   try {
     return await fn();
   } catch (e) {
-    console.error("[API Error]", e);
-    return err(
-      process.env.NODE_ENV === "development" ? (e instanceof Error ? e.message : String(e)) : "Error interno del servidor",
-      500,
-    );
+    return failFromUnknown(e);
   }
 }
 
@@ -119,11 +134,6 @@ export async function withValidatedHandler(fn: () => Promise<Response>): Promise
     if (e instanceof ValidationError) {
       return validationError(e.zodError);
     }
-    
-    console.error("[API Error]", e);
-    return err(
-      process.env.NODE_ENV === "development" ? (e instanceof Error ? e.message : String(e)) : "Error interno del servidor",
-      500,
-    );
+    return failFromUnknown(e);
   }
 }

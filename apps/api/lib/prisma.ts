@@ -11,10 +11,18 @@ function liveEnv(): NodeJS.ProcessEnv {
   }
 }
 
-function withTimeouts(url: string): string {
+function tuneUrl(url: string): string {
   const extra: string[] = [];
-  if (!/[?&]connect_timeout=/.test(url)) extra.push("connect_timeout=5");
-  if (!/[?&]pool_timeout=/.test(url)) extra.push("pool_timeout=5");
+  if (!/[?&]connect_timeout=/.test(url)) extra.push("connect_timeout=10");
+  if (!/[?&]pool_timeout=/.test(url)) extra.push("pool_timeout=10");
+  if (!/[?&]connection_limit=/.test(url)) extra.push("connection_limit=5");
+  try {
+    const host = new URL(url).hostname;
+    // Dockploy internal DNS has no dots. Prisma SSL handshake hangs there.
+    if (!host.includes(".") && !/[?&]sslmode=/.test(url)) extra.push("sslmode=disable");
+  } catch {
+    /* keep going */
+  }
   if (extra.length === 0) return url;
   return `${url}${url.includes("?") ? "&" : "?"}${extra.join("&")}`;
 }
@@ -22,7 +30,7 @@ function withTimeouts(url: string): string {
 function logTarget(url: string) {
   try {
     const parsed = new URL(url);
-    console.log(`[prisma] host=${parsed.hostname} port=${parsed.port || "5432"}`);
+    console.log(`[prisma] host=${parsed.hostname} port=${parsed.port || "5432"} ssl=${parsed.searchParams.get("sslmode") || "default"}`);
   } catch {
     console.error("[prisma] DATABASE_URL is not a valid URL");
   }
@@ -34,8 +42,8 @@ function createPrisma() {
     console.error("[prisma] DATABASE_URL is empty at runtime");
     return new PrismaClient();
   }
-  logTarget(url);
-  const resolved = withTimeouts(url);
+  const resolved = tuneUrl(url);
+  logTarget(resolved);
   liveEnv().DATABASE_URL = resolved;
   return new PrismaClient({ datasources: { db: { url: resolved } } });
 }

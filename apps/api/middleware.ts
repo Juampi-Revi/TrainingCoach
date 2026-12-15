@@ -7,15 +7,24 @@ const ALLOWED_ORIGINS = [
   "http://localhost:3000",
   "http://localhost:3011",
   "https://yourcoachfit.com",
+  "https://www.yourcoachfit.com",
   ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
 ];
 
 /**
  * Create rate limit error response with proper headers
  */
-function createRateLimitResponse(resetAt: number): NextResponse {
+function createRateLimitResponse(resetAt: number, origin: string | null): NextResponse {
   const retryAfter = Math.ceil((resetAt - Date.now()) / 1000);
-  
+  const headers: Record<string, string> = {
+    "Retry-After": String(retryAfter),
+    "X-RateLimit-Reset": String(Math.ceil(resetAt / 1000)),
+  };
+  if (origin) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,PATCH,DELETE,OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+  }
   return NextResponse.json(
     {
       ok: false,
@@ -23,13 +32,7 @@ function createRateLimitResponse(resetAt: number): NextResponse {
       code: "rate_limit_exceeded",
       retryAfter,
     },
-    {
-      status: 429,
-      headers: {
-        "Retry-After": String(retryAfter),
-        "X-RateLimit-Reset": String(Math.ceil(resetAt / 1000)),
-      },
-    }
+    { status: 429, headers },
   );
 }
 
@@ -83,7 +86,7 @@ export function middleware(req: NextRequest) {
       console.log(`[RateLimit] Blocked ${req.method} ${pathname} from ${getClientIP(req)}`);
     }
     
-    return createRateLimitResponse(result.resetAt);
+    return createRateLimitResponse(result.resetAt, allowed);
   }
 
   // Create response with rate limit headers

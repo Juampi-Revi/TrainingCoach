@@ -6,7 +6,6 @@ import { ok, err, withValidatedHandler, ValidationError } from "@/lib/api-respon
 import { rateLimit } from "@/lib/rate-limit";
 import { loginRequestSchema } from "@/lib/schemas";
 import { createRefreshToken } from "@/lib/auth/refresh-token.service";
-import { resolveAssistantBeta } from "@/lib/assistant/beta";
 import { z } from "zod";
 
 const twoFactorLoginSchema = z.object({
@@ -52,7 +51,7 @@ export async function POST(req: NextRequest) {
         token: accessToken,
         refreshToken: refreshTokenResult.token,
         refreshTokenExpiresAt: refreshTokenResult.expiresAt.toISOString(),
-        user: { id: user.id, email: user.email, name: user.displayName ?? user.email, role: user.role, billingStatus: user.billingStatus, emailVerified: user.emailVerified, assistantBeta: await resolveAssistantBeta(user) },
+        user: { id: user.id, email: user.email, name: user.displayName ?? user.email, role: user.role, billingStatus: user.billingStatus, emailVerified: user.emailVerified, assistantBeta: user.assistantBeta },
       });
     }
 
@@ -103,12 +102,20 @@ export async function POST(req: NextRequest) {
       role: user.role,
       billingStatus: user.billingStatus,
     });
-    const refreshTokenResult = await createRefreshToken(user.id);
+    let refreshToken = "";
+    let refreshTokenExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    try {
+      const refreshTokenResult = await createRefreshToken(user.id);
+      refreshToken = refreshTokenResult.token;
+      refreshTokenExpiresAt = refreshTokenResult.expiresAt.toISOString();
+    } catch (e) {
+      console.error("[login] refresh token", e);
+    }
 
     return ok({
       token: accessToken,
-      refreshToken: refreshTokenResult.token,
-      refreshTokenExpiresAt: refreshTokenResult.expiresAt.toISOString(),
+      refreshToken,
+      refreshTokenExpiresAt,
       user: {
         id: user.id,
         email: user.email,
@@ -116,7 +123,7 @@ export async function POST(req: NextRequest) {
         role: user.role,
         billingStatus: user.billingStatus,
         emailVerified: user.emailVerified,
-        assistantBeta: await resolveAssistantBeta(user),
+        assistantBeta: user.assistantBeta,
       },
     });
   });
