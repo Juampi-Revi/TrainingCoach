@@ -48,7 +48,7 @@ export function useProviderConnection() {
   const disconnect = useCallback(async (providerId: string) => {
     setLoading((prev) => ({ ...prev, [providerId]: true }));
     try {
-      await api.del("/client/sync", { provider: providerId });
+      await api.del(`/client/sync?provider=${encodeURIComponent(providerId)}`);
       await fetchStatus();
     } catch (err: unknown) {
       toast.error(errorMessage(err, "No se pudo desconectar"));

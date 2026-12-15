@@ -38,7 +38,7 @@ export async function DELETE(req: NextRequest) {
     if (!auth.ok) return unauthorized(auth.message);
 
     const body: unknown = await req.json().catch(() => ({}));
-    const provider = readProvider(body);
+    const provider = readProvider(body) || req.nextUrl.searchParams.get("provider") || "";
     const result = await disconnectProvider(auth.user.sub, provider);
     if (!result.ok) return err(result.error, result.status);
     return ok({ success: result.success, message: result.message });

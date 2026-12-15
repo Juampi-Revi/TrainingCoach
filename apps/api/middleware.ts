@@ -1,14 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { checkRateLimit, getRateLimitConfig, generateRateLimitKey, getClientIP } from "@/lib/rate-limit";
-
-const ALLOWED_ORIGINS = [
-  "http://localhost:3001",
-  "http://127.0.0.1:3001",
-  "http://localhost:3000",
-  "http://localhost:3011",
-  "https://yourcoachfit.com",
-  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
-];
+import { corsAllowOrigin } from "@/lib/cors-origin";
 
 /**
  * Create rate limit error response with proper headers
@@ -34,8 +26,7 @@ function createRateLimitResponse(resetAt: number): NextResponse {
 }
 
 export function middleware(req: NextRequest) {
-  const origin = req.headers.get("origin") ?? "";
-  const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : null;
+  const allowed = corsAllowOrigin(req.headers.get("origin"));
   
   // Handle CORS preflight
   if (req.method === "OPTIONS") {

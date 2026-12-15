@@ -145,21 +145,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    // Try to call logout endpoint if we have a token
-    if (state.token) {
-      try {
-        const client = createClient(state.token);
-        await client.post("/auth/logout", {});
-      } catch {
-        // Ignore errors on logout
-      }
-    }
-    
-    try { 
-      window.localStorage.removeItem(TOKEN_KEY); 
+    const token = state.token;
+    try {
+      window.localStorage.removeItem(TOKEN_KEY);
       window.localStorage.removeItem(REFRESH_TOKEN_KEY);
     } catch {}
     setState({ token: null, refreshToken: null, user: null, ready: true });
+    if (!token) return;
+    try {
+      await createClient(token).post("/auth/logout", {});
+    } catch {
+      /* already signed out locally */
+    }
   }, [state.token]);
 
   const resumeSession = useCallback(() => {

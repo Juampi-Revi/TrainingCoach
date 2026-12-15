@@ -44,7 +44,7 @@ export function WearableSettings({ backHref, backLabel = "Cuenta" }: Props) {
   }, [connect]);
 
   const handleDisconnect = useCallback(async (providerId: string, name: string) => {
-    if (!confirm(`¿Desconectar ${name}?`)) return;
+    setError(null);
     await disconnect(providerId);
     setSuccess(`${name} desconectado`);
     await health.refetch();

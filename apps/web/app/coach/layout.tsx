@@ -24,8 +24,8 @@ export default function CoachLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (!token) { router.replace("/login"); return; }
-    if (user?.role !== "coach" && user?.role !== "gym") { router.replace("/semana"); return; }
-    if (isHiddenCoachPath(pathname)) { router.replace("/coach/alumnos"); }
+    if (user && user.role !== "coach" && user.role !== "gym") { router.replace("/semana"); return; }
+    if (user && isHiddenCoachPath(pathname)) { router.replace("/coach/alumnos"); }
   }, [ready, token, user, router, pathname]);
 
   if (!ready) return null;
