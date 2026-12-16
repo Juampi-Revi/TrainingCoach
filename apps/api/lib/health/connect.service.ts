@@ -44,7 +44,7 @@ const PROVIDER_CARDS: Array<{
 const MISSING_CONFIG: Record<HealthProviderId, string> = {
   google_health: "Falta configurar Google Health (GOOGLE_CLIENT_ID)",
   garmin: "Falta GARMIN_CLIENT_ID. Pedí Starter en Garmin Connect Developer Program",
-  strava: "Falta STRAVA_CLIENT_ID. Creá una app en strava.com/settings/api",
+  strava: "Falta el Client ID de Strava. El coach lo pega en Ajustes, no en el env de Docker",
 };
 
 type ConnectError = { ok: false; error: string; status: 400 };
@@ -76,14 +76,14 @@ export async function listProviderStatus(userId: string) {
   });
   const statusMap = new Map(connections.map((row) => [row.provider, row]));
 
-  return PROVIDER_CARDS.map((card) => {
+  return Promise.all(PROVIDER_CARDS.map(async (card) => {
     const instance = getProvider(card.id);
     return {
       ...card,
-      configured: instance?.configured() ?? false,
+      configured: instance ? await instance.configured() : false,
       connection: statusMap.get(card.id) || null,
     };
-  });
+  }));
 }
 
 export async function startProviderConnect(
@@ -96,7 +96,7 @@ export async function startProviderConnect(
 
   const instance = getProvider(providerId);
   if (!instance) return connectError("Proveedor no disponible");
-  if (!instance.configured()) {
+  if (!(await instance.configured())) {
     return connectError(MISSING_CONFIG[providerId] ?? "Falta configurar el proveedor");
   }
 

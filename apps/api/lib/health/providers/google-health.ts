@@ -23,7 +23,7 @@ export class GoogleHealthProvider implements HealthProvider {
     return process.env.GOOGLE_HEALTH_CLIENT_SECRET?.trim() || process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
   }
 
-  configured(): boolean {
+  async configured(): Promise<boolean> {
     return Boolean(this.clientId && this.clientSecret);
   }
 

@@ -26,7 +26,7 @@ export class GarminProvider implements HealthProvider {
     return runtimeEnv("GARMIN_CLIENT_SECRET").trim();
   }
 
-  configured(): boolean {
+  async configured(): Promise<boolean> {
     return Boolean(this.clientId && this.clientSecret);
   }
 

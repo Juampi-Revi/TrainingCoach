@@ -116,6 +116,13 @@ export interface AssistantAppSettings {
   monthlyBudgetUsd: number;
 }
 
+export interface StravaAppSettings {
+  hasClientId: boolean;
+  hasClientSecret: boolean;
+  clientIdPreview: string | null;
+  clientSecretPreview: string | null;
+}
+
 export interface LoginRequest {
   email: string;
   password: string;

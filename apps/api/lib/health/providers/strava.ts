@@ -1,21 +1,22 @@
 import { HealthProvider, NormalizedDailyMetrics, ProviderTokens, UserProfile } from "../types";
-import { runtimeEnv } from "@/lib/assistant/runtime-env";
+import { getStravaCredentials } from "../strava-settings.service";
 
 const STRAVA_BASE = "https://www.strava.com/api/v3";
 const STRAVA_TOKEN_URL = "https://www.strava.com/oauth/token";
 
 export class StravaProvider implements HealthProvider {
   readonly name = "Strava";
+  private clientId = "";
+  private clientSecret = "";
 
-  private get clientId(): string {
-    return runtimeEnv("STRAVA_CLIENT_ID").trim();
+  private async loadCredentials() {
+    const creds = await getStravaCredentials();
+    this.clientId = creds.clientId;
+    this.clientSecret = creds.clientSecret;
   }
 
-  private get clientSecret(): string {
-    return runtimeEnv("STRAVA_CLIENT_SECRET").trim();
-  }
-
-  configured(): boolean {
+  async configured(): Promise<boolean> {
+    await this.loadCredentials();
     return Boolean(this.clientId && this.clientSecret);
   }
 
@@ -32,6 +33,7 @@ export class StravaProvider implements HealthProvider {
   }
 
   async exchangeCode(code: string, _redirectUri: string): Promise<ProviderTokens> {
+    await this.loadCredentials();
     const response = await fetch(STRAVA_TOKEN_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -57,6 +59,7 @@ export class StravaProvider implements HealthProvider {
 
   async refreshToken(tokens: ProviderTokens): Promise<ProviderTokens> {
     if (!tokens.refreshToken) return tokens;
+    await this.loadCredentials();
 
     const response = await fetch(STRAVA_TOKEN_URL, {
       method: "POST",

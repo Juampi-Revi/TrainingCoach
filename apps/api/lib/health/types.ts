@@ -41,7 +41,7 @@ export interface OauthExchangeOptions {
 
 export interface HealthProvider {
   readonly name: string;
-  configured(): boolean;
+  configured(): Promise<boolean>;
   getAuthUrl(state: string, redirectUri: string, options?: OauthExchangeOptions): string;
   exchangeCode(code: string, redirectUri: string, options?: OauthExchangeOptions): Promise<ProviderTokens>;
   refreshToken?(tokens: ProviderTokens): Promise<ProviderTokens>;
