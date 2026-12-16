@@ -257,11 +257,12 @@ export interface SessionExercise {
 export type GymEquipmentProfile = "free_weights" | "machines" | "bodyweight" | "cable" | "bands";
 
 export interface ExerciseSwapSuggestion {
-  exerciseId: string;
+  exerciseId: string | null;
   name: string;
   primaryMuscle: string | null;
   equipment: string | null;
   reason: string;
+  inCatalog: boolean;
 }
 
 export interface ExerciseSwapSuggestionsResponse {

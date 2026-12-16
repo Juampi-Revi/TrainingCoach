@@ -96,8 +96,12 @@ export class ApiClient {
     return this.requestFormData<T>("POST", path, body);
   }
 
-  put<T>(path: string, body?: unknown) {
-    return this.request<T>("PUT", path, body);
+  put<T>(path: string, body?: unknown, retry?: FetchRetryOptions) {
+    return this.request<T>("PUT", path, body, retry);
+  }
+
+  setAccessToken(token: string | null) {
+    this.token = token;
   }
 
   patch<T>(path: string, body?: unknown, retry?: FetchRetryOptions) {

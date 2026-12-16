@@ -52,7 +52,11 @@ export function useOfflineQueue({
       let flushed = 0;
       for (const item of queue) {
         try {
-          await api.put(`/client/sessions/${sessionId}/exercises/${item.wseId}/sets/${item.setNumber}`, item.body);
+          await api.put(
+            `/client/sessions/${sessionId}/exercises/${item.wseId}/sets/${item.setNumber}`,
+            item.body,
+            { timeoutMs: 8_000, delaysMs: [] },
+          );
           if (item.id != null) await deleteOfflineSet(item.id);
           flushed += 1;
         } catch (e: unknown) {

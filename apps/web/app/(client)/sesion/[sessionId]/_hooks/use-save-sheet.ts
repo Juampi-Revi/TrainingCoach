@@ -6,7 +6,7 @@ import { useToast } from "@/lib/toast";
 import type { SessionDetail } from "@regen/types";
 import type { EffortMode, SheetRow } from "../_components/_types";
 import { recommendedRestSeconds, restSuggestionText } from "../_lib/recommended-rest";
-import { autofillNextRow, isTimedExercise, lastFilledRow, setPayloadFromRow, shouldPersistRow } from "../_lib/logger-save";
+import { autofillNextRow, isTimedExercise, lastFilledRow, saveSetOrQueue, SET_SAVE_RETRY, setPayloadFromRow, shouldPersistRow } from "../_lib/logger-save";
 
 export function useSaveSheet({
   sessionId,
@@ -54,28 +54,25 @@ export function useSaveSheet({
     const timed = isTimedExercise(ex);
     const forceSave = opts?.rows != null;
     let failed = 0;
+    let queued = false;
     try {
       for (const row of rowsToSave) {
         if (!forceSave && !shouldPersistRow(row, timed)) continue;
         const body = setPayloadFromRow(row, timed, effortMode, equipmentType);
         if (!body) continue;
-        try {
-          await api.put(`/client/sessions/${sessionId}/exercises/${ex.id}/sets/${row.setNumber}`, body);
-          setSheetRows((prev) => prev.map((r) => r.setNumber === row.setNumber ? { ...r, isSaved: true, isDirty: false } : r));
-        } catch {
-          try {
-            await enqueue({ wseId: ex.id, setNumber: row.setNumber, body });
-            setLastSaved("guardado offline");
-          } catch {
-            failed += 1;
-          }
-        }
+        const result = await saveSetOrQueue({
+          put: () => api.put(`/client/sessions/${sessionId}/exercises/${ex.id}/sets/${row.setNumber}`, body, SET_SAVE_RETRY).then(() => undefined),
+          enqueue: () => enqueue({ wseId: ex.id, setNumber: row.setNumber, body }),
+        });
+        if (result === "saved") setSheetRows((prev) => prev.map((r) => r.setNumber === row.setNumber ? { ...r, isSaved: true, isDirty: false } : r));
+        else if (result === "queued") queued = true;
+        else failed += 1;
       }
       if (failed > 0) {
         toast.error("No se pudo guardar la serie");
         return false;
       }
-      setLastSaved(new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }));
+      setLastSaved(queued ? "guardado offline" : new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }));
       const lastFilled = lastFilledRow(rowsToSave, ex);
       if (lastFilled) setSheetRows((prev) => autofillNextRow(prev, lastFilled, effortMode, timed));
       load();

@@ -1,50 +1,47 @@
 import { NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api-auth";
 import { ok, unauthorized, notFound, err, withHandler } from "@/lib/api-response";
+import { applySessionExerciseSwap } from "@/lib/training/exercise-swap.service";
 
 type Ctx = { params: Promise<{ sessionId: string; wseId: string }> };
 
-// PATCH — swap the performed exercise for an alternative
+function readSwapBody(body: unknown): {
+  swapExerciseId?: string;
+  swapName?: string;
+  gym?: string;
+  swapReason?: string;
+} {
+  if (!body || typeof body !== "object") return {};
+  const rec = body as Record<string, unknown>;
+  return {
+    swapExerciseId: typeof rec.swapExerciseId === "string" ? rec.swapExerciseId : undefined,
+    swapName: typeof rec.swapName === "string" ? rec.swapName : undefined,
+    gym: typeof rec.gym === "string" ? rec.gym : undefined,
+    swapReason: typeof rec.swapReason === "string" ? rec.swapReason : undefined,
+  };
+}
+
 export async function PATCH(req: NextRequest, { params }: Ctx) {
   return withHandler(async () => {
     const auth = requireRole(req, "client");
     if (!auth.ok) return unauthorized(auth.message);
 
     const { sessionId, wseId } = await params;
+    const body = readSwapBody(await req.json().catch(() => ({})));
+    if (!body.swapExerciseId && !body.swapName?.trim()) {
+      return err("Elegí un reemplazo", 400);
+    }
 
-    const wse = await prisma.workoutSessionExercise.findFirst({
-      where: { id: wseId, workoutSession: { id: sessionId, clientUserId: auth.user.sub } },
-      select: { id: true },
+    const result = await applySessionExerciseSwap({
+      clientUserId: auth.user.sub,
+      sessionId,
+      wseId,
+      ...body,
     });
-    if (!wse) return notFound("Ejercicio de sesión no encontrado");
-
-    const body = await req.json().catch(() => ({}));
-    const { swapExerciseId, swapReason } = body;
-    if (!swapExerciseId) return err("swapExerciseId requerido", 400);
-
-    const exercise = await prisma.exercise.findUnique({
-      where: { id: swapExerciseId },
-      select: { id: true, name: true, primaryMuscle: true, media: { take: 1, select: { url: true } } },
-    });
-    if (!exercise) return notFound("Ejercicio no encontrado");
-
-    const updated = await prisma.workoutSessionExercise.update({
-      where: { id: wseId },
-      data: {
-        performedExerciseId: swapExerciseId,
-        swapReason: swapReason ?? "client_swap",
-      },
-    });
-
-    return ok({
-      id: updated.id,
-      exercise: {
-        id: exercise.id,
-        name: exercise.name,
-        primaryMuscle: exercise.primaryMuscle,
-        thumbnailUrl: exercise.media[0]?.url ?? null,
-      },
-    });
+    if (!result.ok) {
+      if (result.status === 404) return notFound(result.error);
+      return err(result.error, result.status);
+    }
+    return ok({ id: result.id, exercise: result.exercise });
   });
 }

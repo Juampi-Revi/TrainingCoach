@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { runtimeEnv } from "@/lib/assistant/runtime-env";
 
-const EXPIRES_IN = "15m";        // Access token: short-lived
+const EXPIRES_IN = "2h";         // Gym sessions outlive 15m; refresh still rotates weekly
 const REFRESH_EXPIRES_IN = "7d"; // Refresh token: longer-lived
 const TWO_FACTOR_EXPIRES_IN = "5m";
 

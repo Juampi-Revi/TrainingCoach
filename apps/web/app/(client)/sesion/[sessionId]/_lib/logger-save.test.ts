@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SessionExercise } from "@regen/types";
 import type { SheetRow } from "../_components/_types";
 import {
   autofillNextRow,
   isTimedExercise,
   rowHasData,
+  saveSetOrQueue,
   setPayloadFromRow,
   shouldPersistRow,
 } from "./logger-save";
@@ -85,5 +86,25 @@ describe("isTimedExercise", () => {
   it("detects timed targets", () => {
     expect(isTimedExercise(timedEx)).toBe(true);
     expect(isTimedExercise(repsEx)).toBe(false);
+  });
+});
+
+describe("saveSetOrQueue", () => {
+  it("queues when the device is offline", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    const put = vi.fn();
+    const enqueue = vi.fn().mockResolvedValue(undefined);
+    await expect(saveSetOrQueue({ put, enqueue })).resolves.toBe("queued");
+    expect(put).not.toHaveBeenCalled();
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("queues when put fails", async () => {
+    vi.stubGlobal("navigator", { onLine: true });
+    const put = vi.fn().mockRejectedValue(new Error("timeout"));
+    const enqueue = vi.fn().mockResolvedValue(undefined);
+    await expect(saveSetOrQueue({ put, enqueue })).resolves.toBe("queued");
+    vi.unstubAllGlobals();
   });
 });

@@ -123,3 +123,27 @@ export function sheetCanRefill(rows: SheetRow[]): boolean {
 export function markRowDirty(row: SheetRow, patch: Partial<SheetRow>): SheetRow {
   return { ...row, ...patch, isDirty: true, suggestionLabel: patch.suggestionLabel ?? null };
 }
+
+export const SET_SAVE_RETRY = { timeoutMs: 8_000, delaysMs: [] as number[] };
+
+export function isDeviceOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+export async function saveSetOrQueue(args: {
+  put: () => Promise<void>;
+  enqueue: () => Promise<void>;
+}): Promise<"saved" | "queued" | "failed"> {
+  try {
+    if (isDeviceOffline()) throw new Error("offline");
+    await args.put();
+    return "saved";
+  } catch {
+    try {
+      await args.enqueue();
+      return "queued";
+    } catch {
+      return "failed";
+    }
+  }
+}

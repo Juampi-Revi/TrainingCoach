@@ -12,9 +12,17 @@ import {
 import { createClient, ApiError } from "./api";
 import type { FetchRetryOptions } from "./api-fetch";
 import type { AuthUser, LoginRequest, LoginResponse, RefreshTokenRequest, RefreshTokenResponse } from "@regen/types";
-
-const TOKEN_KEY = "regen_token";
-const REFRESH_TOKEN_KEY = "regen_refresh_token";
+import {
+  clearSession,
+  createRefreshSingleFlight,
+  isInvalidRefreshError,
+  isTransientAuthError,
+  persistSession,
+  readCachedUser,
+  readStoredRefreshToken,
+  TOKEN_KEY,
+  REFRESH_TOKEN_KEY,
+} from "./auth-session";
 
 interface AuthState {
   token: string | null;
@@ -32,15 +40,23 @@ interface AuthContextValue extends AuthState {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const refreshOnce = createRefreshSingleFlight((refreshToken) => {
+  const client = createClient(null);
+  return client.post<RefreshTokenResponse>(
+    "/auth/refresh",
+    { refreshToken } as RefreshTokenRequest,
+    { timeoutMs: 8_000, delaysMs: [600] },
+  );
+});
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ 
-    token: null, 
+  const [state, setState] = useState<AuthState>({
+    token: null,
     refreshToken: null,
-    user: null, 
-    ready: false 
+    user: null,
+    ready: false,
   });
 
-  // Initialize auth state from localStorage
   useEffect(() => {
     const id = setTimeout(() => {
       try {
@@ -50,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setState({ token: null, refreshToken: null, user: null, ready: true });
           return;
         }
-        setState({ token, refreshToken, user: null, ready: false });
+        setState({ token, refreshToken, user: readCachedUser(), ready: false });
       } catch {
         setState({ token: null, refreshToken: null, user: null, ready: true });
       }
@@ -58,38 +74,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(id);
   }, []);
 
-  // Validate token and load user
   useEffect(() => {
     const token = state.token;
     if (!token || state.ready) return;
-    
+
     const client = createClient(token);
     client
       .get<AuthUser>("/auth/me")
-      .then((user) => setState({ token, refreshToken: state.refreshToken, user, ready: true }))
+      .then((user) => {
+        persistSession(token, state.refreshToken, user);
+        setState({ token, refreshToken: state.refreshToken, user, ready: true });
+      })
       .catch(async (err) => {
-        // If 401, try to refresh the token
-        if (err instanceof ApiError && err.status === 401 && state.refreshToken) {
+        if (isTransientAuthError(err) || !(err instanceof ApiError && err.status === 401)) {
+          setState({
+            token,
+            refreshToken: state.refreshToken,
+            user: readCachedUser(),
+            ready: true,
+          });
+          return;
+        }
+
+        if (readStoredRefreshToken()) {
           try {
-            const refreshed = await refreshAccessToken(state.refreshToken);
-            setState({ 
-              token: refreshed.token, 
+            const refreshed = await refreshOnce();
+            setState({
+              token: refreshed.token,
               refreshToken: refreshed.refreshToken,
-              user: refreshed.user, 
-              ready: true 
+              user: refreshed.user,
+              ready: true,
             });
-            window.localStorage.setItem(TOKEN_KEY, refreshed.token);
-            window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshed.refreshToken);
             return;
-          } catch {
-            // Refresh failed, clear tokens
+          } catch (refreshErr) {
+            if (!isInvalidRefreshError(refreshErr)) {
+              setState({
+                token,
+                refreshToken: state.refreshToken,
+                user: readCachedUser(),
+                ready: true,
+              });
+              return;
+            }
           }
         }
-        
-        try { 
-          window.localStorage.removeItem(TOKEN_KEY); 
-          window.localStorage.removeItem(REFRESH_TOKEN_KEY);
-        } catch {}
+
+        clearSession();
         setState({ token: null, refreshToken: null, user: null, ready: true });
       });
   }, [state.ready, state.token, state.refreshToken]);
@@ -97,25 +127,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (creds: LoginRequest) => {
     const client = createClient(null);
     const res = await client.post<LoginResponse>("/auth/login", creds, { delaysMs: [] });
-    
-    try { 
-      window.localStorage.setItem(TOKEN_KEY, res.token); 
-      if (res.refreshToken) {
-        window.localStorage.setItem(REFRESH_TOKEN_KEY, res.refreshToken);
-      }
-    } catch {}
-    
-    setState({ 
-      token: res.token, 
+    persistSession(res.token, res.refreshToken, res.user);
+    setState({
+      token: res.token,
       refreshToken: res.refreshToken || null,
-      user: res.user, 
-      ready: true 
+      user: res.user,
+      ready: true,
     });
     return res.user;
   }, []);
 
   const logout = useCallback(async () => {
-    // Try to call logout endpoint if we have a token
     if (state.token) {
       try {
         const client = createClient(state.token);
@@ -124,11 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Ignore errors on logout
       }
     }
-    
-    try { 
-      window.localStorage.removeItem(TOKEN_KEY); 
-      window.localStorage.removeItem(REFRESH_TOKEN_KEY);
-    } catch {}
+    clearSession();
     setState({ token: null, refreshToken: null, user: null, ready: true });
   }, [state.token]);
 
@@ -138,58 +156,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!token) return;
     try {
       const user = await createClient(token).get<AuthUser>("/auth/me");
+      persistSession(token, readStoredRefreshToken(), user);
       setState((prev) => ({ ...prev, user }));
-    } catch {}
+    } catch {
+      /* keep cached user if the network dropped */
+    }
   }, []);
 
-  // Create API client with automatic token refresh
   const api = useMemo(() => {
     const client = createClient(state.token);
-    
-    // Add response interceptor for 401 handling
+
     const originalRequest = client.request.bind(client);
     client.request = async <T,>(method: string, url: string, body?: unknown, retry?: FetchRetryOptions): Promise<T> => {
       try {
         return await originalRequest(method, url, body, retry);
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401 && state.refreshToken) {
-          // Try to refresh token
-          try {
-            const refreshed = await refreshAccessToken(state.refreshToken);
-            setState(prev => ({
-              ...prev,
-              token: refreshed.token,
-              refreshToken: refreshed.refreshToken,
-              user: refreshed.user,
-            }));
-            window.localStorage.setItem(TOKEN_KEY, refreshed.token);
-            window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshed.refreshToken);
-            
-            // Retry original request with new token
-            const retryClient = createClient(refreshed.token);
-            return await retryClient.request(method, url, body, retry);
-          } catch {
-            // Refresh failed, logout
-            logout();
-          }
+        if (!(err instanceof ApiError) || err.status !== 401 || !readStoredRefreshToken()) {
+          throw err;
         }
-        throw err;
+        try {
+          const refreshed = await refreshOnce();
+          client.setAccessToken(refreshed.token);
+          setState((prev) => ({
+            ...prev,
+            token: refreshed.token,
+            refreshToken: refreshed.refreshToken,
+            user: refreshed.user ?? prev.user,
+          }));
+          return await originalRequest(method, url, body, retry);
+        } catch (refreshErr) {
+          if (isInvalidRefreshError(refreshErr)) {
+            void logout();
+          }
+          throw isTransientAuthError(refreshErr) ? refreshErr : err;
+        }
       }
     };
-    
+
     return client;
-  }, [state.token, state.refreshToken, logout]);
+  }, [state.token, logout]);
 
   return (
     <AuthContext.Provider value={{ ...state, login, logout, refreshUser, api }}>
       {children}
     </AuthContext.Provider>
   );
-}
-
-async function refreshAccessToken(refreshToken: string): Promise<RefreshTokenResponse> {
-  const client = createClient(null);
-  return client.post<RefreshTokenResponse>("/auth/refresh", { refreshToken } as RefreshTokenRequest);
 }
 
 export function useAuth(): AuthContextValue {

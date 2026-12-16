@@ -28,13 +28,21 @@ export function SwapSheet({
   const { data, loading } = useSwapSuggestions(sessionId, ex.id, gym);
 
   const coachIds = useMemo(() => new Set(ex.alternatives.map((alt) => alt.exerciseId)), [ex.alternatives]);
-  const catalog = (data?.suggestions ?? []).filter((row) => !coachIds.has(row.exerciseId) && row.exerciseId !== ex.exercise.id);
+  const suggestions = (data?.suggestions ?? []).filter((row) => {
+    if (row.exerciseId && (coachIds.has(row.exerciseId) || row.exerciseId === ex.exercise.id)) return false;
+    return true;
+  });
+  const inApp = suggestions.filter((row) => row.inCatalog && row.exerciseId);
+  const ideas = suggestions.filter((row) => !row.inCatalog || !row.exerciseId);
 
-  async function doSwap(altExerciseId: string, swapReason: string) {
-    setSwapping(altExerciseId);
+  async function doSwap(alt: { exerciseId: string | null; name: string }, swapReason: string) {
+    const key = alt.exerciseId ?? alt.name;
+    setSwapping(key);
     try {
       await api.patch(`/client/sessions/${sessionId}/exercises/${ex.id}`, {
-        swapExerciseId: altExerciseId,
+        swapExerciseId: alt.exerciseId ?? undefined,
+        swapName: alt.exerciseId ? undefined : alt.name,
+        gym,
         swapReason,
       });
       toast.success("Ejercicio reemplazado");
@@ -72,67 +80,106 @@ export function SwapSheet({
           <>
             <div className="swap-sheet-section">Del coach</div>
             {ex.alternatives.map((alt, i) => (
-              <button
+              <SwapChoiceRow
                 key={alt.exerciseId}
-                type="button"
-                className={`swap-sheet-row${swapping && swapping !== alt.exerciseId ? " dim" : ""}`}
-                disabled={!!swapping}
-                onClick={() => doSwap(alt.exerciseId, "coach_alt")}
-              >
-                <div className="swap-sheet-thumb">
-                  <Icon name="dumbbell" size={16} color="var(--text-mute)" />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div className="swap-sheet-name">{alt.name}</div>
-                  <div className="swap-sheet-meta">
-                    {alt.primaryMuscle && <span>{MUSCLE_LABEL[alt.primaryMuscle] ?? alt.primaryMuscle}</span>}
-                    {i === 0 && <span className="swap-sheet-tag">Recomendado</span>}
-                    {alt.equipment && <span className="swap-sheet-equip">{alt.equipment}</span>}
-                  </div>
-                </div>
-                {swapping === alt.exerciseId ? (
-                  <span className="swap-sheet-equip">Cambiando…</span>
-                ) : (
-                  <Icon name="chevR" size={14} color="var(--text-mute)" />
-                )}
-              </button>
+                title={alt.name}
+                meta={alt.primaryMuscle ? MUSCLE_LABEL[alt.primaryMuscle] ?? alt.primaryMuscle : null}
+                tag={i === 0 ? "Recomendado" : null}
+                equipment={alt.equipment}
+                dim={!!swapping && swapping !== alt.exerciseId}
+                busy={swapping === alt.exerciseId}
+                icon="dumbbell"
+                onClick={() => doSwap(alt, "coach_alt")}
+              />
             ))}
           </>
         )}
 
-        <div className="swap-sheet-section">Según tu gym</div>
         {loading && <div className="swap-sheet-loading">Buscando reemplazos…</div>}
-        {!loading && catalog.length === 0 && (
+        {!loading && inApp.length === 0 && ideas.length === 0 && (
           <div className="swap-sheet-empty">
             No encontramos un reemplazo con ese equipo. Probá otra opción arriba.
           </div>
         )}
-        {!loading && catalog.map((alt) => (
-          <button
-            key={alt.exerciseId}
-            type="button"
-            className={`swap-sheet-row${swapping && swapping !== alt.exerciseId ? " dim" : ""}`}
-            disabled={!!swapping}
-            onClick={() => doSwap(alt.exerciseId, `assistant:${gym}`)}
-          >
-            <div className="swap-sheet-thumb">
-              <Icon name="repeat" size={16} color="var(--lime)" />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div className="swap-sheet-name">{alt.name}</div>
-              <div className="swap-sheet-meta">
-                <span>{alt.reason}</span>
-                {alt.equipment && <span className="swap-sheet-equip">{alt.equipment}</span>}
-              </div>
-            </div>
-            {swapping === alt.exerciseId ? (
-              <span className="swap-sheet-equip">Cambiando…</span>
-            ) : (
-              <Icon name="chevR" size={14} color="var(--text-mute)" />
-            )}
-          </button>
-        ))}
+        {!loading && inApp.length > 0 && (
+          <>
+            <div className="swap-sheet-section">En la app</div>
+            {inApp.map((alt) => (
+              <SwapChoiceRow
+                key={alt.exerciseId ?? alt.name}
+                title={alt.name}
+                meta={alt.reason}
+                equipment={alt.equipment}
+                dim={!!swapping && swapping !== alt.exerciseId}
+                busy={swapping === alt.exerciseId}
+                icon="repeat"
+                onClick={() => doSwap(alt, `assistant:${gym}`)}
+              />
+            ))}
+          </>
+        )}
+
+        {!loading && ideas.length > 0 && (
+          <>
+            <div className="swap-sheet-section">Si no está en la app</div>
+            <p className="swap-sheet-hint">
+              El mejor reemplazo a veces no está cargado. Si lo elegís, lo agregamos a esta sesión para que registres series.
+            </p>
+            {ideas.map((alt) => (
+              <SwapChoiceRow
+                key={alt.name}
+                title={alt.name}
+                meta={alt.reason}
+                tag="Se agrega a tu sesión"
+                equipment={alt.equipment}
+                dim={!!swapping && swapping !== alt.name}
+                busy={swapping === alt.name}
+                icon="repeat"
+                onClick={() => doSwap(alt, `playbook:${gym}`)}
+              />
+            ))}
+          </>
+        )}
       </div>
     </div>
+  );
+}
+
+function SwapChoiceRow({
+  title, meta, tag, equipment, dim, busy, icon, onClick,
+}: {
+  title: string;
+  meta: string | null;
+  tag?: string | null;
+  equipment: string | null;
+  dim: boolean;
+  busy: boolean;
+  icon: "dumbbell" | "repeat";
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`swap-sheet-row${dim ? " dim" : ""}`}
+      disabled={busy || dim}
+      onClick={onClick}
+    >
+      <div className="swap-sheet-thumb">
+        <Icon name={icon} size={16} color={icon === "repeat" ? "var(--lime)" : "var(--text-mute)"} />
+      </div>
+      <div style={{ flex: 1 }}>
+        <div className="swap-sheet-name">{title}</div>
+        <div className="swap-sheet-meta">
+          {meta && <span>{meta}</span>}
+          {tag && <span className="swap-sheet-tag">{tag}</span>}
+          {equipment && <span className="swap-sheet-equip">{equipment}</span>}
+        </div>
+      </div>
+      {busy ? (
+        <span className="swap-sheet-equip">Cambiando…</span>
+      ) : (
+        <Icon name="chevR" size={14} color="var(--text-mute)" />
+      )}
+    </button>
   );
 }

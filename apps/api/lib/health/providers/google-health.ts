@@ -4,15 +4,23 @@ import { runtimeEnv } from "@/lib/assistant/runtime-env";
 const GOOGLE_HEALTH_BASE = "https://health.googleapis.com/v4";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 
+/** Read-only Google Health API scopes. Combined read/write names were deprecated May 2026. */
+export const GOOGLE_HEALTH_SCOPES = [
+  "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly",
+  "https://www.googleapis.com/auth/googlehealth.sleep.readonly",
+  "https://www.googleapis.com/auth/googlehealth.health_metrics_and_measurements.readonly",
+  "https://www.googleapis.com/auth/googlehealth.profile.readonly",
+].join(" ");
+
 export class GoogleHealthProvider implements HealthProvider {
   readonly name = "Google Health (Fitbit)";
 
   private get clientId(): string {
-    return runtimeEnv("GOOGLE_HEALTH_CLIENT_ID").trim() || runtimeEnv("GOOGLE_CLIENT_ID").trim();
+    return process.env.GOOGLE_HEALTH_CLIENT_ID?.trim() || process.env.GOOGLE_CLIENT_ID?.trim() || "";
   }
 
   private get clientSecret(): string {
-    return runtimeEnv("GOOGLE_HEALTH_CLIENT_SECRET").trim() || runtimeEnv("GOOGLE_CLIENT_SECRET").trim();
+    return process.env.GOOGLE_HEALTH_CLIENT_SECRET?.trim() || process.env.GOOGLE_CLIENT_SECRET?.trim() || "";
   }
 
   configured(): boolean {
@@ -24,7 +32,7 @@ export class GoogleHealthProvider implements HealthProvider {
       client_id: this.clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: "https://www.googleapis.com/auth/googlehealth.activity_and_fitness https://www.googleapis.com/auth/googlehealth.sleep",
+      scope: GOOGLE_HEALTH_SCOPES,
       state,
       access_type: "offline",
       prompt: "consent",
