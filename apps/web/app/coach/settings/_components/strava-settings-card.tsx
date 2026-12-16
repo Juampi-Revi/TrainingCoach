@@ -62,7 +62,7 @@ export function StravaSettingsCard({
       <p className="assistant-settings-status">
         {ready
           ? `Strava listo (ID ${settings?.clientIdPreview}). Los alumnos lo conectan en Reloj y salud.`
-          : "Pegá Client ID y Secret de strava.com/settings/api. No hace falta el env de Docker."}
+          : "Falta Client ID y Secret. Pegá los de strava.com/settings/api, igual que la key de OpenAI."}
       </p>
       <Input
         label="Client ID"
@@ -70,7 +70,7 @@ export function StravaSettingsCard({
         autoComplete="off"
         value={clientId}
         onChange={(event) => setClientId(event.target.value)}
-        placeholder={settings?.clientIdPreview ?? "257131"}
+        placeholder={settings?.clientIdPreview ?? "Client ID"}
       />
       <Input
         label="Client Secret"
